@@ -1351,7 +1351,7 @@ export interface components {
              *     - `badge`, `competitors`, `promo_code`: it needs the badge verified on the site, at least 1 competitor, or a promo code.
              *     - `contact_email`: it registers the listing to the contact email, which the project does not have yet.
              *     - `b2b_only`, `ai_only`, `directories_only`: it takes only that kind of product, as `audience` says.
-             *     - `under_maintenance`: it is temporarily turned off while we tune it; `directory.under_maintenance` is `true`. It opens again on its own.
+             *     - `under_maintenance`: it is temporarily turned off while we tune it; `directory.under_maintenance` is `true`. No project field opens it. Once it is back it opens on its own, unless the project lacks something the directory requires (`directory.requires`): `reason` then names that, or `other` when it lacks more than one.
              *     - `other`: it needs more than one of these, or it is closed for a reason no project field changes.
              */
             reason: string | null;
