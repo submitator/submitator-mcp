@@ -60,7 +60,7 @@ export const projectDirectories = defineTool({
   name: 'project_directories',
   title: "A project's directory choices",
   description:
-    "Every catalog directory as seen by one project: suggested (the auto pick), open, locked (with what unlocks it), excluded or listed. Shows suggested, open and locked by default; the counts cover all.",
+    "Every catalog directory as seen by one project: suggested (the auto pick), open, locked (with why, and what to change if the project can open it), excluded or listed. Shows suggested, open and locked by default; the counts cover all.",
   operations: ['listProjectDirectories'],
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   input: z.object({
