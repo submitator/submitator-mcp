@@ -1287,6 +1287,8 @@ export interface components {
             audience: ("b2b" | "ai" | "directory")[];
             /** @description `true` when the directory might be outdated: lately it seems to publish few new products. It is a sign, not a verdict: a launch, an add and auto-replace treat the directory as before. */
             outdated?: boolean;
+            /** @description `true` while the directory is temporarily turned off because we are tuning it. It stays in the catalog, but a launch, an add and auto-replace do not take it, and `include` answers 422 `invalid_directories` for it until it is back. */
+            under_maintenance?: boolean;
             /**
              * Format: uri
              * @description The directory's logo, served from the badge feed host. `null` when there is none.
@@ -1349,6 +1351,7 @@ export interface components {
              *     - `badge`, `competitors`, `promo_code`: it needs the badge verified on the site, at least 1 competitor, or a promo code.
              *     - `contact_email`: it registers the listing to the contact email, which the project does not have yet.
              *     - `b2b_only`, `ai_only`, `directories_only`: it takes only that kind of product, as `audience` says.
+             *     - `under_maintenance`: it is temporarily turned off while we tune it; `directory.under_maintenance` is `true`. It opens again on its own.
              *     - `other`: it needs more than one of these, or it is closed for a reason no project field changes.
              */
             reason: string | null;
@@ -6571,6 +6574,7 @@ export interface operations {
                      *           "requires": [],
                      *           "audience": [],
                      *           "outdated": false,
+                     *           "under_maintenance": false,
                      *           "logo_url": "https://feed.example.net/a/x1Lq7Rt.k9Zm"
                      *         },
                      *         {
@@ -6587,6 +6591,7 @@ export interface operations {
                      *           "requires": [],
                      *           "audience": [],
                      *           "outdated": false,
+                     *           "under_maintenance": false,
                      *           "logo_url": "https://feed.example.net/a/h4Sw8Lp.q2Xn"
                      *         },
                      *         {
@@ -6605,6 +6610,7 @@ export interface operations {
                      *           ],
                      *           "audience": [],
                      *           "outdated": false,
+                     *           "under_maintenance": false,
                      *           "logo_url": "https://feed.example.net/a/u7Nd3Kc.w5Rb"
                      *         }
                      *       ],
@@ -6664,6 +6670,7 @@ export interface operations {
                      *       ],
                      *       "audience": [],
                      *       "outdated": false,
+                     *       "under_maintenance": false,
                      *       "logo_url": "https://feed.example.net/a/u7Nd3Kc.w5Rb"
                      *     }
                      */
@@ -6724,6 +6731,7 @@ export interface operations {
                      *             "requires": [],
                      *             "audience": [],
                      *             "outdated": false,
+                     *             "under_maintenance": false,
                      *             "logo_url": "https://feed.example.net/a/x1Lq7Rt.k9Zm"
                      *           },
                      *           "state": "suggested",
@@ -6746,6 +6754,7 @@ export interface operations {
                      *             "requires": [],
                      *             "audience": [],
                      *             "outdated": false,
+                     *             "under_maintenance": false,
                      *             "logo_url": "https://feed.example.net/a/h4Sw8Lp.q2Xn"
                      *           },
                      *           "state": "suggested",
@@ -6770,6 +6779,7 @@ export interface operations {
                      *             ],
                      *             "audience": [],
                      *             "outdated": false,
+                     *             "under_maintenance": false,
                      *             "logo_url": "https://feed.example.net/a/u7Nd3Kc.w5Rb"
                      *           },
                      *           "state": "locked",

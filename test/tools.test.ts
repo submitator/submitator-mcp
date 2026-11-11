@@ -343,7 +343,36 @@ describe('list_events', () => {
   });
 });
 
+describe('find_directories', () => {
+  it('marks a directory under maintenance and leaves the mark off the others', async () => {
+    const page = example('listDirectories');
+    page.data[1].under_maintenance = true;
+    const { ctx } = context([route('GET', /\/directories$/, () => json(page))]);
+    const result = out(await tool('find_directories').run({}, ctx)).structuredContent;
+    expect(result.directories.map((item: { under_maintenance?: boolean }) => item.under_maintenance)).toEqual([undefined, true, undefined]);
+  });
+
+  it('marks one read by id', async () => {
+    const one = { ...example('getDirectory'), under_maintenance: true };
+    const { ctx } = context([route('GET', /\/directories\/dir_[^/]+$/, () => json(one))]);
+    const result = out(await tool('find_directories').run({ directory_id: one.id }, ctx)).structuredContent;
+    expect(result.directory).toMatchObject({ id: one.id, under_maintenance: true });
+  });
+});
+
 describe('project_directories', () => {
+  it('shows a directory under maintenance as locked, with the mark, the reason and the message', async () => {
+    const base = example('listProjectDirectories');
+    const locked = base.directories[2];
+    locked.directory.under_maintenance = true;
+    locked.reason = 'under_maintenance';
+    locked.message = `${locked.directory.name} is temporarily turned off while we tune it. Include it again once it is back.`;
+    const { ctx } = context([route('GET', /\/directories$/, () => json(base))]);
+    const rows = out(await tool('project_directories').run({ project_id: PROJECT }, ctx)).structuredContent.directories;
+    expect(rows[2]).toMatchObject({ state: 'locked', reason: 'under_maintenance', under_maintenance: true, message: locked.message });
+    expect(rows.filter((row: { under_maintenance?: boolean }) => row.under_maintenance !== undefined)).toHaveLength(1);
+  });
+
   it('lists suggested, open and locked by default, counts every state, and pages', async () => {
     const base = example('listProjectDirectories');
     const row = base.directories[0];

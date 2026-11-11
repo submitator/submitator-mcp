@@ -151,6 +151,7 @@ export function directoryView(directory: S['Directory']) {
     requires: directory.requires,
     kind: directory.kind === 'article' ? directory.kind : undefined,
     outdated: directory.outdated === true ? true : undefined,
+    under_maintenance: directory.under_maintenance === true ? true : undefined,
   });
 }
 
@@ -165,6 +166,7 @@ export function projectDirectoryRow(entry: S['ProjectDirectory']) {
     reason: entry.reason,
     backlink_condition: entry.directory.backlink_condition,
     outdated: entry.directory.outdated === true ? true : undefined,
+    under_maintenance: entry.directory.under_maintenance === true ? true : undefined,
     message: entry.state === 'locked' ? entry.message : undefined,
     listing: entry.listing,
   });
