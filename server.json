@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.submitator/mcp",
   "title": "Submitator",
-  "description": "Launch your clients' products on up to 100 directories each from Claude, ChatGPT, Cursor or VS Code.",
-  "version": "0.1.2",
+  "description": "Launch your clients' products on up to 110 directories each from Claude, ChatGPT, Cursor or VS Code.",
+  "version": "0.1.3",
   "websiteUrl": "https://submitator.com/white-label",
   "repository": {
     "url": "https://github.com/submitator/submitator-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "submitator-mcp",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "transport": {
         "type": "stdio"
       },
