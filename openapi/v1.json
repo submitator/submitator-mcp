@@ -4,7 +4,7 @@
     "title": "Submitator API",
     "version": "1.0.0",
     "summary": "Launch your clients' products on directories, under your brand.",
-    "description": "Create a project for each of your clients, launch it, and follow every directory listing until it is live. One launch covers up to 100 directories for one project.\n\nSend your key as `Authorization: Bearer <key>`. Keys that start with `sbm_live_` work on real listings; keys that start with `sbm_test_` run a simulation and spend nothing.\n\nRequests and responses are JSON. Ids are strings with a type prefix, such as `prj_` for projects, and times are ISO 8601 in UTC. Lists page with cursors, and every error has the same shape, with a stable `code` and a `doc_url`.\n\nGuides, a quickstart, the error reference and the versioning policy live at https://submitator.com/docs."
+    "description": "Create a project for each of your clients, launch it, and follow every directory listing until it is live. One launch covers up to 110 directories for one project.\n\nSend your key as `Authorization: Bearer <key>`. Keys that start with `sbm_live_` work on real listings; keys that start with `sbm_test_` run a simulation and spend nothing.\n\nRequests and responses are JSON. Ids are strings with a type prefix, such as `prj_` for projects, and times are ISO 8601 in UTC. Lists page with cursors, and every error has the same shape, with a stable `code` and a `doc_url`.\n\nGuides, a quickstart, the error reference and the versioning policy live at https://submitator.com/docs."
   },
   "servers": [
     {
@@ -31,7 +31,7 @@
     {
       "name": "Launch",
       "x-released-in": 1,
-      "description": "Preview, pick, launch and follow the listings. `GET /projects/{project_id}/readiness` is free and shows what a launch would do, and `GET /projects/{project_id}/directories` what each directory is to the project; `POST /projects/{project_id}/launch` uses 1 launch and creates up to 100 listings, one per directory.\n\nA launch, and an add after it, takes `auto`, an `include` list or an `exclude` list, and `excluded_directories` to replace the project's exclusions in the same request. An article platform goes only by `include`; auto-replace never adds one, nor an excluded directory.\n\nA listing moves `pending` → `in_progress` → `submitted` → `live`, or ends `not_accepted` or `cancelled`. When it waits on you or your client it shows `action_required` with an `action` to take. Listing times are rounded down to the hour."
+      "description": "Preview, pick, launch and follow the listings. `GET /projects/{project_id}/readiness` is free and shows what a launch would do, and `GET /projects/{project_id}/directories` what each directory is to the project; `POST /projects/{project_id}/launch` uses 1 launch and creates up to 110 listings, one per directory.\n\nA launch, and an add after it, takes `auto`, an `include` list or an `exclude` list, and `excluded_directories` to replace the project's exclusions in the same request. An article platform goes only by `include`; auto-replace never adds one, nor an excluded directory.\n\nA listing moves `pending` → `in_progress` → `submitted` → `live`, or ends `not_accepted` or `cancelled`. When it waits on you or your client it shows `action_required` with an `action` to take. Listing times are rounded down to the hour."
     },
     {
       "name": "Badge",
@@ -580,10 +580,10 @@
                           "auto_replace": true,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 100,
+                            "total": 110,
                             "used": 78,
                             "reserved": 14,
-                            "available": 8
+                            "available": 18
                           },
                           "progress": {
                             "total": 96,
@@ -857,10 +857,10 @@
                             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                           ],
                           "allowance": {
-                            "total": 100,
+                            "total": 110,
                             "used": 72,
                             "reserved": 20,
-                            "available": 8
+                            "available": 18
                           },
                           "progress": {
                             "total": 92,
@@ -947,10 +947,10 @@
                           "auto_replace": false,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 100,
+                            "total": 110,
                             "used": 85,
                             "reserved": 0,
-                            "available": 15
+                            "available": 25
                           },
                           "progress": {
                             "total": 88,
@@ -1066,10 +1066,10 @@
                           "auto_replace": true,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 100,
+                            "total": 110,
                             "used": 78,
                             "reserved": 14,
-                            "available": 8
+                            "available": 18
                           },
                           "progress": {
                             "total": 96,
@@ -1245,10 +1245,10 @@
                   "auto_replace": true,
                   "excluded_directories": [],
                   "allowance": {
-                    "total": 100,
+                    "total": 110,
                     "used": 78,
                     "reserved": 14,
-                    "available": 8
+                    "available": 18
                   },
                   "progress": {
                     "total": 96,
@@ -1545,10 +1545,10 @@
                         "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                       ],
                       "allowance": {
-                        "total": 100,
+                        "total": 110,
                         "used": 72,
                         "reserved": 20,
-                        "available": 8
+                        "available": 18
                       },
                       "progress": {
                         "total": 92,
@@ -1763,10 +1763,10 @@
                       "auto_replace": true,
                       "excluded_directories": [],
                       "allowance": {
-                        "total": 100,
+                        "total": 110,
                         "used": 78,
                         "reserved": 14,
-                        "available": 8
+                        "available": 18
                       },
                       "progress": {
                         "total": 96,
@@ -2663,7 +2663,7 @@
                   "missing": [],
                   "directories": {
                     "selected": 87,
-                    "limit": 100,
+                    "limit": 110,
                     "top_domain_rating": 92,
                     "median_domain_rating": 48
                   },
@@ -2725,7 +2725,7 @@
       "post": {
         "operationId": "launchProject",
         "summary": "Launch a project",
-        "description": "Uses 1 launch and creates a listing in `pending` for each directory picked, up to 100: `\"auto\"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 100 in progress wait in `pending` and start as others finish.",
+        "description": "Uses 1 launch and creates a listing in `pending` for each directory picked, up to 110: `\"auto\"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 100 in progress wait in `pending` and start as others finish.",
         "tags": [
           "Launch"
         ],
@@ -2903,10 +2903,10 @@
                   "auto_replace": true,
                   "excluded_directories": [],
                   "allowance": {
-                    "total": 100,
+                    "total": 110,
                     "used": 0,
                     "reserved": 87,
-                    "available": 13
+                    "available": 23
                   },
                   "progress": {
                     "total": 87,
@@ -3059,10 +3059,10 @@
                       "auto_replace": true,
                       "excluded_directories": [],
                       "allowance": {
-                        "total": 100,
+                        "total": 110,
                         "used": 78,
                         "reserved": 14,
-                        "available": 8
+                        "available": 18
                       },
                       "progress": {
                         "total": 96,
@@ -3324,10 +3324,10 @@
                   "auto_replace": true,
                   "excluded_directories": [],
                   "allowance": {
-                    "total": 100,
+                    "total": 110,
                     "used": 53,
                     "reserved": 39,
-                    "available": 8
+                    "available": 18
                   },
                   "progress": {
                     "total": 96,
@@ -3378,11 +3378,11 @@
                 },
                 "examples": {
                   "allowance_exhausted": {
-                    "summary": "All 100 are used or reserved",
+                    "summary": "All 110 are used or reserved",
                     "value": {
                       "error": {
                         "code": "allowance_exhausted",
-                        "message": "Ledgerly has no free allowance: listings use or reserve all 100. Listings that end not_accepted or cancelled give theirs back.",
+                        "message": "Ledgerly has no free allowance: listings use or reserve all 110. Listings that end not_accepted or cancelled give theirs back.",
                         "doc_url": "https://submitator.com/docs/errors#allowance_exhausted",
                         "request_id": "7061f538-ffc2-4c03-935a-9c6714a85f24"
                       }
@@ -4460,10 +4460,10 @@
                           "auto_replace": true,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 100,
+                            "total": 110,
                             "used": 78,
                             "reserved": 14,
-                            "available": 8
+                            "available": 18
                           },
                           "progress": {
                             "total": 96,
@@ -5906,7 +5906,7 @@
                   "object": "project_directories",
                   "livemode": false,
                   "project": "prj_4QzX1m9Lr2Vb7Nc8Tk3HwP",
-                  "limit": 100,
+                  "limit": 110,
                   "directories": [
                     {
                       "directory": {
@@ -6856,10 +6856,10 @@
                     "auto_replace": true,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 100,
+                      "total": 110,
                       "used": 0,
                       "reserved": 87,
-                      "available": 13
+                      "available": 23
                     },
                     "progress": {
                       "total": 87,
@@ -7013,10 +7013,10 @@
                     "auto_replace": true,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 100,
+                      "total": 110,
                       "used": 53,
                       "reserved": 39,
-                      "available": 8
+                      "available": 18
                     },
                     "progress": {
                       "total": 96,
@@ -7160,10 +7160,10 @@
                       "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                     ],
                     "allowance": {
-                      "total": 100,
+                      "total": 110,
                       "used": 40,
                       "reserved": 52,
-                      "available": 8
+                      "available": 18
                     },
                     "progress": {
                       "total": 92,
@@ -7317,10 +7317,10 @@
                     "auto_replace": true,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 100,
+                      "total": 110,
                       "used": 78,
                       "reserved": 14,
-                      "available": 8
+                      "available": 18
                     },
                     "progress": {
                       "total": 96,
@@ -7463,10 +7463,10 @@
                       "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                     ],
                     "allowance": {
-                      "total": 100,
+                      "total": 110,
                       "used": 40,
                       "reserved": 52,
-                      "available": 8
+                      "available": 18
                     },
                     "progress": {
                       "total": 92,
@@ -7601,10 +7601,10 @@
                     "auto_replace": false,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 100,
+                      "total": 110,
                       "used": 85,
                       "reserved": 0,
-                      "available": 15
+                      "available": 25
                     },
                     "progress": {
                       "total": 88,
@@ -9200,7 +9200,7 @@
           "limit": {
             "type": "integer",
             "minimum": 0,
-            "description": "The most directories a pick takes now: 100 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`."
+            "description": "The most directories a pick takes now: 110 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`."
           },
           "directories": {
             "type": "array",
@@ -9612,7 +9612,7 @@
           },
           "auto_replace": {
             "type": "boolean",
-            "description": "New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than 100, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`."
+            "description": "New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than its `allowance.total`, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`."
           },
           "excluded_directories": {
             "type": "array",
@@ -9624,7 +9624,7 @@
             "description": "Directories never to use for this project unless you name them in `include`: `auto` launches, `auto` adds and auto-replace skip them. A launch or an add with `exclude` adds its list here. Sending a list replaces the whole list, here and in a launch or an add."
           },
           "allowance": {
-            "description": "How the launch's 100 directories are spent. `null` before launch.",
+            "description": "How the launch's directories are spent. `null` before launch.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Allowance"
@@ -9884,7 +9884,7 @@
           },
           "auto_replace": {
             "type": "boolean",
-            "description": "New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than 100, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`."
+            "description": "New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than its `allowance.total`, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`."
           }
         }
       },
@@ -10076,7 +10076,7 @@
           },
           "auto_replace": {
             "type": "boolean",
-            "description": "New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than 100, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`."
+            "description": "New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than its `allowance.total`, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`."
           }
         }
       },
@@ -10347,7 +10347,7 @@
         "properties": {
           "total": {
             "type": "integer",
-            "description": "Directories the launch covers, 100."
+            "description": "Directories the launch covers, 110, or 100 for a live project launched before launches grew to 110 in November 2026. Test projects read 110."
           },
           "used": {
             "type": "integer",
@@ -10472,7 +10472,7 @@
               },
               "limit": {
                 "type": "integer",
-                "description": "The most it can pick, 100 for a launch, or the free allowance for a launched project."
+                "description": "The most it can pick, 110 for a launch, or the free allowance for a launched project."
               },
               "top_domain_rating": {
                 "type": [
@@ -10587,7 +10587,7 @@
               "include": {
                 "type": "array",
                 "minItems": 1,
-                "maxItems": 100,
+                "maxItems": 110,
                 "uniqueItems": true,
                 "items": {
                   "type": "string",
@@ -10629,7 +10629,7 @@
           },
           "auto_replace": {
             "type": "boolean",
-            "description": "Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 100 directories grows: within a day we add the best fitting directories up to 100, never one in `excluded_directories` and never an article platform."
+            "description": "Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 110 directories grows: within a day we add the best fitting directories up to 110, never one in `excluded_directories` and never an article platform."
           },
           "excluded_directories": {
             "x-released-in": 5,

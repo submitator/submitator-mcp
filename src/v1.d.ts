@@ -252,7 +252,7 @@ export interface paths {
         put?: never;
         /**
          * Launch a project
-         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to 100: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 100 in progress wait in `pending` and start as others finish.
+         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to 110: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 100 in progress wait in `pending` and start as others finish.
          */
         post: operations["launchProject"];
         delete?: never;
@@ -1325,7 +1325,7 @@ export interface components {
             livemode: boolean;
             /** @description The project's id. */
             project: string;
-            /** @description The most directories a pick takes now: 100 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`. */
+            /** @description The most directories a pick takes now: 110 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`. */
             limit: number;
             /** @description Every directory of the catalog, highest Domain Rating first. Before your first purchase, the top 20 directories only. */
             directories: components["schemas"]["ProjectDirectory"][];
@@ -1476,11 +1476,11 @@ export interface components {
                  */
                 checked_at: string | null;
             };
-            /** @description New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than 100, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`. */
+            /** @description New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than its `allowance.total`, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`. */
             auto_replace: boolean;
             /** @description Directories never to use for this project unless you name them in `include`: `auto` launches, `auto` adds and auto-replace skip them. A launch or an add with `exclude` adds its list here. Sending a list replaces the whole list, here and in a launch or an add. */
             excluded_directories: string[];
-            /** @description How the launch's 100 directories are spent. `null` before launch. */
+            /** @description How the launch's directories are spent. `null` before launch. */
             allowance: components["schemas"]["Allowance"] | null;
             /** @description How many listings are in each status. `null` before launch. */
             progress: components["schemas"]["Progress"] | null;
@@ -1576,7 +1576,7 @@ export interface components {
             metadata?: components["schemas"]["Metadata"];
             /** @description Directories never to use for this project unless you name them in `include`: `auto` launches, `auto` adds and auto-replace skip them. A launch or an add with `exclude` adds its list here. Sending a list replaces the whole list, here and in a launch or an add. */
             excluded_directories?: string[];
-            /** @description New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than 100, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`. */
+            /** @description New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than its `allowance.total`, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`. */
             auto_replace?: boolean;
         };
         /** @description The fields to change. Fields you leave out keep their value; `null` or an empty string clears a field. Change images with the logo and screenshot operations. */
@@ -1644,7 +1644,7 @@ export interface components {
             metadata?: components["schemas"]["Metadata"];
             /** @description Directories never to use for this project unless you name them in `include`: `auto` launches, `auto` adds and auto-replace skip them. A launch or an add with `exclude` adds its list here. Sending a list replaces the whole list, here and in a launch or an add. */
             excluded_directories?: string[];
-            /** @description New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than 100, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`. */
+            /** @description New projects start with `true`. When `true`, we fill the free allowance with fitting directories for you within a day: the rest of a launch that took fewer than its `allowance.total`, the part a listing gives back when it ends `not_accepted` or `cancelled`, and directories that join the catalog. Turning it on and the badge passing verification fill it right away. It never adds a directory in `excluded_directories` or an article platform, and a launch with `include` turns it off unless the launch sends `auto_replace: true`. */
             auto_replace?: boolean;
         };
         /** @description A product this one is an alternative to. */
@@ -1753,7 +1753,7 @@ export interface components {
         };
         /** @description How the launch's directories are spent. Listings that end `not_accepted` or `cancelled` give their part back. */
         Allowance: {
-            /** @description Directories the launch covers, 100. */
+            /** @description Directories the launch covers, 110, or 100 for a live project launched before launches grew to 110 in November 2026. Test projects read 110. */
             total: number;
             /** @description Listings that reached their directory, `submitted` or `live`. */
             used: number;
@@ -1800,7 +1800,7 @@ export interface components {
             directories: {
                 /** @description How many directories it would pick, at most `limit`. */
                 selected: number;
-                /** @description The most it can pick, 100 for a launch, or the free allowance for a launched project. */
+                /** @description The most it can pick, 110 for a launch, or the free allowance for a launched project. */
                 limit: number;
                 /** @description The highest Domain Rating among them. `null` when none is picked. */
                 top_domain_rating: number | null;
@@ -1847,7 +1847,7 @@ export interface components {
         LaunchRequest: {
             /** @description Which directories to launch with. Defaults to `auto`. */
             directories?: components["schemas"]["DirectorySelection"];
-            /** @description Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 100 directories grows: within a day we add the best fitting directories up to 100, never one in `excluded_directories` and never an article platform. */
+            /** @description Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 110 directories grows: within a day we add the best fitting directories up to 110, never one in `excluded_directories` and never an article platform. */
             auto_replace?: boolean;
             /** @description Replaces the project's `excluded_directories`, as `PATCH /projects/{project_id}` would, together with the launch: a launch that fails leaves the list as it was. The launch's own pick already leaves these out, unless `include` names them. Leave it out to keep the project's list. */
             excluded_directories?: string[];
@@ -3308,10 +3308,10 @@ export interface operations {
                      *       "auto_replace": true,
                      *       "excluded_directories": [],
                      *       "allowance": {
-                     *         "total": 100,
+                     *         "total": 110,
                      *         "used": 78,
                      *         "reserved": 14,
-                     *         "available": 8
+                     *         "available": 18
                      *       },
                      *       "progress": {
                      *         "total": 96,
@@ -3482,10 +3482,10 @@ export interface operations {
                      *           "auto_replace": true,
                      *           "excluded_directories": [],
                      *           "allowance": {
-                     *             "total": 100,
+                     *             "total": 110,
                      *             "used": 78,
                      *             "reserved": 14,
-                     *             "available": 8
+                     *             "available": 18
                      *           },
                      *           "progress": {
                      *             "total": 96,
@@ -3754,10 +3754,10 @@ export interface operations {
                      *             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                      *           ],
                      *           "allowance": {
-                     *             "total": 100,
+                     *             "total": 110,
                      *             "used": 72,
                      *             "reserved": 20,
-                     *             "available": 8
+                     *             "available": 18
                      *           },
                      *           "progress": {
                      *             "total": 92,
@@ -4472,7 +4472,7 @@ export interface operations {
                      *       "missing": [],
                      *       "directories": {
                      *         "selected": 87,
-                     *         "limit": 100,
+                     *         "limit": 110,
                      *         "top_domain_rating": 92,
                      *         "median_domain_rating": 48
                      *       },
@@ -4635,10 +4635,10 @@ export interface operations {
                      *       "auto_replace": true,
                      *       "excluded_directories": [],
                      *       "allowance": {
-                     *         "total": 100,
+                     *         "total": 110,
                      *         "used": 0,
                      *         "reserved": 87,
-                     *         "available": 13
+                     *         "available": 23
                      *       },
                      *       "progress": {
                      *         "total": 87,
@@ -4785,10 +4785,10 @@ export interface operations {
                      *           "auto_replace": true,
                      *           "excluded_directories": [],
                      *           "allowance": {
-                     *             "total": 100,
+                     *             "total": 110,
                      *             "used": 78,
                      *             "reserved": 14,
-                     *             "available": 8
+                     *             "available": 18
                      *           },
                      *           "progress": {
                      *             "total": 96,
@@ -5008,10 +5008,10 @@ export interface operations {
                      *       "auto_replace": true,
                      *       "excluded_directories": [],
                      *       "allowance": {
-                     *         "total": 100,
+                     *         "total": 110,
                      *         "used": 53,
                      *         "reserved": 39,
-                     *         "available": 8
+                     *         "available": 18
                      *       },
                      *       "progress": {
                      *         "total": 96,
@@ -5679,10 +5679,10 @@ export interface operations {
                      *               "auto_replace": true,
                      *               "excluded_directories": [],
                      *               "allowance": {
-                     *                 "total": 100,
+                     *                 "total": 110,
                      *                 "used": 78,
                      *                 "reserved": 14,
-                     *                 "available": 8
+                     *                 "available": 18
                      *               },
                      *               "progress": {
                      *                 "total": 96,
@@ -6714,7 +6714,7 @@ export interface operations {
                      *       "object": "project_directories",
                      *       "livemode": false,
                      *       "project": "prj_4QzX1m9Lr2Vb7Nc8Tk3HwP",
-                     *       "limit": 100,
+                     *       "limit": 110,
                      *       "directories": [
                      *         {
                      *           "directory": {
@@ -7424,10 +7424,10 @@ export interface operations {
                  *           "auto_replace": true,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 100,
+                 *             "total": 110,
                  *             "used": 0,
                  *             "reserved": 87,
-                 *             "available": 13
+                 *             "available": 23
                  *           },
                  *           "progress": {
                  *             "total": 87,
@@ -7586,10 +7586,10 @@ export interface operations {
                  *           "auto_replace": true,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 100,
+                 *             "total": 110,
                  *             "used": 53,
                  *             "reserved": 39,
-                 *             "available": 8
+                 *             "available": 18
                  *           },
                  *           "progress": {
                  *             "total": 96,
@@ -7738,10 +7738,10 @@ export interface operations {
                  *             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                  *           ],
                  *           "allowance": {
-                 *             "total": 100,
+                 *             "total": 110,
                  *             "used": 40,
                  *             "reserved": 52,
-                 *             "available": 8
+                 *             "available": 18
                  *           },
                  *           "progress": {
                  *             "total": 92,
@@ -7900,10 +7900,10 @@ export interface operations {
                  *           "auto_replace": true,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 100,
+                 *             "total": 110,
                  *             "used": 78,
                  *             "reserved": 14,
-                 *             "available": 8
+                 *             "available": 18
                  *           },
                  *           "progress": {
                  *             "total": 96,
@@ -8051,10 +8051,10 @@ export interface operations {
                  *             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                  *           ],
                  *           "allowance": {
-                 *             "total": 100,
+                 *             "total": 110,
                  *             "used": 40,
                  *             "reserved": 52,
-                 *             "available": 8
+                 *             "available": 18
                  *           },
                  *           "progress": {
                  *             "total": 92,
@@ -8194,10 +8194,10 @@ export interface operations {
                  *           "auto_replace": false,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 100,
+                 *             "total": 110,
                  *             "used": 85,
                  *             "reserved": 0,
-                 *             "available": 15
+                 *             "available": 25
                  *           },
                  *           "progress": {
                  *             "total": 88,
