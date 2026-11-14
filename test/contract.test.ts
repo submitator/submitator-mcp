@@ -109,6 +109,16 @@ describe.each(['stdio', 'http'] as const)('inputs (%s)', (transport) => {
   });
 });
 
+describe('limits', () => {
+  it('the include cap equals the contract\'s maxItems', () => {
+    const selection = contract.components.schemas.DirectorySelection;
+    const include = selection.oneOf.find((part: any) => part.properties?.include).properties.include;
+    const schema = inputSchema(TOOLS.find((tool) => tool.name === 'launch_project')!, 'stdio');
+    const ours = schema.properties.directories.anyOf.find((part: any) => part.properties?.include).properties.include;
+    expect(ours.maxItems).toBe(include.maxItems);
+  });
+});
+
 describe('the checks above bite', () => {
   it('compare real enums and real field names', () => {
     let compared = 0;

@@ -223,6 +223,17 @@ describe('preview, launch and add', () => {
       expect(posts(calls)).toHaveLength(1);
     });
 
+    it('names the API\'s limit when auto-replace will fill the allowance', async () => {
+      const readiness = ready({ directories: { selected: 87, limit: 110, top_domain_rating: 92, median_domain_rating: 48 } });
+      const confirm = ask({ kind: 'confirmed' });
+      const { ctx } = context(routes(readiness, [route('POST', /\/launch$/, () => json(example('launchProject'), 202))]), {
+        mode: 'live',
+        confirm,
+      });
+      await tool('launch_project').run({ project_id: PROJECT, confirm_selected: 87, auto_replace: true }, ctx);
+      expect(confirm.mock.calls[0]?.[1]).toContain('fills up to 110.');
+    });
+
     it('does nothing when the person declines', async () => {
       const readiness = ready();
       const { ctx, calls } = context(routes(readiness), { mode: 'live', confirm: ask({ kind: 'declined' }) });

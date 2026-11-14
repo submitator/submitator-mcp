@@ -122,7 +122,7 @@ const requestFields = {
   auto_replace: z
     .boolean()
     .optional()
-    .describe('true: within a day the free allowance fills up to 100 with fitting directories, replacing declined ones too. include turns it off unless you send true'),
+    .describe("true: within a day the free allowance fills up to the launch's limit (preview_launch shows it) with fitting directories, replacing declined ones too. include turns it off unless you send true"),
 };
 
 export const previewLaunch = defineTool({
@@ -191,7 +191,7 @@ export const launchProject = defineTool({
       const consent = await confirm(
         `launch_${project.id}_${count}`,
         `Launch ${project.name} (${project.url}) on ${count} directories? This spends one of your ${readiness.cost.available} launches, and the directories write to ${project.contact_email}.${
-          growing ? ' Auto-replace is on: within a day the free allowance fills up to 100.' : ''
+          growing ? ` Auto-replace is on: within a day the free allowance fills up to ${readiness.directories.limit}.` : ''
         }`,
       );
       if (consent.kind === 'ask') return consent.result;

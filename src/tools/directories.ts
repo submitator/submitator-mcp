@@ -81,7 +81,7 @@ export const projectDirectories = defineTool({
     const page = matching.slice(offset, offset + size);
     return success({
       project: result.data.project,
-      // How many the auto pick takes: 100 before launch, the free allowance after.
+      // How many the auto pick takes: the launch's size before launch, the free allowance after.
       pick_limit: result.data.limit,
       counts,
       directories: page.map(projectDirectoryRow),
