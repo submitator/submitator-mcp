@@ -134,7 +134,7 @@ export function readinessView(readiness: S['Readiness']) {
     missing: readiness.missing,
     directories: pick(readiness.directories, ['selected', 'limit', 'top_domain_rating', 'median_domain_rating']),
     unlocks: readiness.unlocks?.map((unlock) => pick(unlock, ['requirement', 'directories', 'how'])),
-    not_matching: pick(readiness.not_matching, ['b2b_only', 'ai_only', 'directories_only', 'other']),
+    not_matching: pick(readiness.not_matching, ['b2b_only', 'ai_only', 'directories_only', 'free_only', 'other']),
     cost: pick(readiness.cost, ['launches', 'available']),
   });
 }
@@ -152,6 +152,7 @@ export function directoryView(directory: S['Directory']) {
     kind: directory.kind === 'article' ? directory.kind : undefined,
     outdated: directory.outdated === true ? true : undefined,
     under_maintenance: directory.under_maintenance === true ? true : undefined,
+    free_only: directory.free_only === true ? true : undefined,
   });
 }
 
@@ -167,6 +168,7 @@ export function projectDirectoryRow(entry: S['ProjectDirectory']) {
     backlink_condition: entry.directory.backlink_condition,
     outdated: entry.directory.outdated === true ? true : undefined,
     under_maintenance: entry.directory.under_maintenance === true ? true : undefined,
+    free_only: entry.directory.free_only === true ? true : undefined,
     message: entry.state === 'locked' ? entry.message : undefined,
     listing: entry.listing,
   });

@@ -152,6 +152,13 @@ describe('preview, launch and add', () => {
     expect(textOf(result)).toContain(`confirm_selected: ${readiness.directories.selected}`);
   });
 
+  it('passes on how many directories take only free products', async () => {
+    const base = ready();
+    const { ctx } = context(routes({ ...base, not_matching: { ...base.not_matching, free_only: 3 } }));
+    const result = out(await tool('preview_launch').run({ project_id: PROJECT }, ctx));
+    expect(result.structuredContent.readiness.not_matching.free_only).toBe(3);
+  });
+
   it('counts an exclude list and a replaced exclusion list the way the API picks', async () => {
     const { ctx } = context(routes(ready()));
     const exclude = out(await tool('preview_launch').run({ project_id: PROJECT, directories: { exclude: [dir(0)] } }, ctx));
@@ -369,6 +376,21 @@ describe('find_directories', () => {
     const result = out(await tool('find_directories').run({ directory_id: one.id }, ctx)).structuredContent;
     expect(result.directory).toMatchObject({ id: one.id, under_maintenance: true });
   });
+
+  it('marks a directory that takes only free products and leaves the mark off the others', async () => {
+    const page = example('listDirectories');
+    page.data[1].free_only = true;
+    const { ctx } = context([route('GET', /\/directories$/, () => json(page))]);
+    const result = out(await tool('find_directories').run({}, ctx)).structuredContent;
+    expect(result.directories.map((item: { free_only?: boolean }) => item.free_only)).toEqual([undefined, true, undefined]);
+  });
+
+  it('marks a free-only one read by id', async () => {
+    const one = { ...example('getDirectory'), free_only: true };
+    const { ctx } = context([route('GET', /\/directories\/dir_[^/]+$/, () => json(one))]);
+    const result = out(await tool('find_directories').run({ directory_id: one.id }, ctx)).structuredContent;
+    expect(result.directory).toMatchObject({ id: one.id, free_only: true });
+  });
 });
 
 describe('project_directories', () => {
@@ -382,6 +404,18 @@ describe('project_directories', () => {
     const rows = out(await tool('project_directories').run({ project_id: PROJECT }, ctx)).structuredContent.directories;
     expect(rows[2]).toMatchObject({ state: 'locked', reason: 'under_maintenance', under_maintenance: true, message: locked.message });
     expect(rows.filter((row: { under_maintenance?: boolean }) => row.under_maintenance !== undefined)).toHaveLength(1);
+  });
+
+  it('shows a free-only directory to a product that is not free as locked, with the mark, the reason and the message', async () => {
+    const base = example('listProjectDirectories');
+    const locked = base.directories[2];
+    locked.directory.free_only = true;
+    locked.reason = 'free_only';
+    locked.message = `${locked.directory.name} takes only free products (pricing_model free).`;
+    const { ctx } = context([route('GET', /\/directories$/, () => json(base))]);
+    const rows = out(await tool('project_directories').run({ project_id: PROJECT }, ctx)).structuredContent.directories;
+    expect(rows[2]).toMatchObject({ state: 'locked', reason: 'free_only', free_only: true, message: locked.message });
+    expect(rows.filter((row: { free_only?: boolean }) => row.free_only !== undefined)).toHaveLength(1);
   });
 
   it('lists suggested, open and locked by default, counts every state, and pages', async () => {
