@@ -1283,8 +1283,10 @@ export interface components {
             backlink_condition?: string | null;
             /** @description What a project needs before this directory takes it: `badge` (the badge verified on the site), `competitors` (at least 1 in `competitors`), `promo_code` (a `promo_code`). Empty when it needs nothing. */
             requires: ("badge" | "competitors" | "promo_code")[];
-            /** @description The only kinds of products this directory takes, matched against the project's `audience`. Empty when it takes every product. */
+            /** @description The only kinds of products this directory takes, matched against the project's `audience`. Empty when it takes every kind; `free_only` says whether it takes only free products. */
             audience: ("b2b" | "ai" | "directory")[];
+            /** @description `true` when the directory takes only free products: a project whose `pricing_model` is not `free`, `null` included, cannot take it. A launch, an add and auto-replace pass it by for such a project, and `include` answers 422 `invalid_directories` for it. */
+            free_only?: boolean;
             /** @description `true` when the directory might be outdated: lately it seems to publish few new products. It is a sign, not a verdict: a launch, an add and auto-replace treat the directory as before. */
             outdated?: boolean;
             /** @description `true` while the directory is temporarily turned off because we are tuning it. It stays in the catalog, but a launch, an add and auto-replace do not take it, and `include` answers 422 `invalid_directories` for it until it is back. */
@@ -1351,6 +1353,7 @@ export interface components {
              *     - `badge`, `competitors`, `promo_code`: it needs the badge verified on the site, at least 1 competitor, or a promo code.
              *     - `contact_email`: it registers the listing to the contact email, which the project does not have yet.
              *     - `b2b_only`, `ai_only`, `directories_only`: it takes only that kind of product, as `audience` says.
+             *     - `free_only`: it takes only free products, as `directory.free_only` says, and the project's `pricing_model` is not `free`.
              *     - `under_maintenance`: it is temporarily turned off while we tune it; `directory.under_maintenance` is `true`. No project field opens it. Once it is back it opens on its own, unless the project lacks something the directory requires (`directory.requires`): `reason` then names that, or `other` when it lacks more than one.
              *     - `other`: it needs more than one of these, or it is closed for a reason no project field changes.
              */
@@ -1816,7 +1819,7 @@ export interface components {
                 /** @description A sentence that says what to do. */
                 how: string;
             }[];
-            /** @description Directories that do not take this kind of product, by reason. If a reason is wrong for the product, fix `audience`. */
+            /** @description Directories that do not take this kind of product, by reason. If a reason is wrong for the product, fix `audience`, or `pricing_model` for `free_only`. */
             not_matching: {
                 /** @description Directories that take only products that sell to businesses (`audience.b2b`). */
                 b2b_only: number;
@@ -1824,6 +1827,8 @@ export interface components {
                 ai_only: number;
                 /** @description Directories that take only other directories (`audience.directory`). */
                 directories_only: number;
+                /** @description Directories that take only free products (a `pricing_model` of `free`). */
+                free_only?: number;
                 /** @description Directories set aside for reasons no project field changes. */
                 other: number;
             };
@@ -4497,6 +4502,7 @@ export interface operations {
                      *         "b2b_only": 4,
                      *         "ai_only": 7,
                      *         "directories_only": 2,
+                     *         "free_only": 0,
                      *         "other": 0
                      *       },
                      *       "cost": {
@@ -6520,7 +6526,7 @@ export interface operations {
                  */
                 requires?: "badge" | "competitors" | "promo_code" | "none";
                 /**
-                 * @description Only directories limited to this kind of product in `audience`. `any` returns the directories that take every product.
+                 * @description Only directories limited to this kind of product in `audience`. `any` returns the directories that take every product: `audience` is empty and `free_only` is `false`.
                  * @example any
                  */
                 audience?: "b2b" | "ai" | "directory" | "any";
@@ -6573,6 +6579,7 @@ export interface operations {
                      *           "backlink_condition": null,
                      *           "requires": [],
                      *           "audience": [],
+                     *           "free_only": false,
                      *           "outdated": false,
                      *           "under_maintenance": false,
                      *           "logo_url": "https://feed.example.net/a/x1Lq7Rt.k9Zm"
@@ -6590,6 +6597,7 @@ export interface operations {
                      *           "backlink_condition": null,
                      *           "requires": [],
                      *           "audience": [],
+                     *           "free_only": false,
                      *           "outdated": false,
                      *           "under_maintenance": false,
                      *           "logo_url": "https://feed.example.net/a/h4Sw8Lp.q2Xn"
@@ -6609,6 +6617,7 @@ export interface operations {
                      *             "badge"
                      *           ],
                      *           "audience": [],
+                     *           "free_only": false,
                      *           "outdated": false,
                      *           "under_maintenance": false,
                      *           "logo_url": "https://feed.example.net/a/u7Nd3Kc.w5Rb"
@@ -6669,6 +6678,7 @@ export interface operations {
                      *         "badge"
                      *       ],
                      *       "audience": [],
+                     *       "free_only": false,
                      *       "outdated": false,
                      *       "under_maintenance": false,
                      *       "logo_url": "https://feed.example.net/a/u7Nd3Kc.w5Rb"
@@ -6730,6 +6740,7 @@ export interface operations {
                      *             "backlink_condition": null,
                      *             "requires": [],
                      *             "audience": [],
+                     *             "free_only": false,
                      *             "outdated": false,
                      *             "under_maintenance": false,
                      *             "logo_url": "https://feed.example.net/a/x1Lq7Rt.k9Zm"
@@ -6753,6 +6764,7 @@ export interface operations {
                      *             "backlink_condition": null,
                      *             "requires": [],
                      *             "audience": [],
+                     *             "free_only": false,
                      *             "outdated": false,
                      *             "under_maintenance": false,
                      *             "logo_url": "https://feed.example.net/a/h4Sw8Lp.q2Xn"
@@ -6778,6 +6790,7 @@ export interface operations {
                      *               "badge"
                      *             ],
                      *             "audience": [],
+                     *             "free_only": false,
                      *             "outdated": false,
                      *             "under_maintenance": false,
                      *             "logo_url": "https://feed.example.net/a/u7Nd3Kc.w5Rb"
