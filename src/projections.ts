@@ -139,12 +139,21 @@ export function readinessView(readiness: S['Readiness']) {
   });
 }
 
+// Directory.monthly_organic_visits: the API sends 100 for 100 or fewer, so the
+// model reads the console's words for it, "1-100"; no key without an estimate
+// above zero (compact keeps a 0).
+export function organicVisits(visits: number | null | undefined): number | '1-100' | undefined {
+  if (typeof visits !== 'number' || !(visits > 0)) return undefined;
+  return visits <= 100 ? '1-100' : visits;
+}
+
 export function directoryView(directory: S['Directory']) {
   return compact({
     id: directory.id,
     name: directory.name,
     url: directory.url,
     dr: directory.domain_rating,
+    monthly_organic_visits: organicVisits(directory.monthly_organic_visits),
     topic: directory.topic,
     backlink: directory.backlink,
     backlink_condition: directory.backlink_condition,
@@ -161,6 +170,7 @@ export function projectDirectoryRow(entry: S['ProjectDirectory']) {
     id: entry.directory.id,
     name: entry.directory.name,
     dr: entry.directory.domain_rating,
+    monthly_organic_visits: organicVisits(entry.directory.monthly_organic_visits),
     backlink: entry.directory.backlink,
     kind: entry.directory.kind === 'article' ? entry.directory.kind : undefined,
     state: entry.state,

@@ -391,6 +391,30 @@ describe('find_directories', () => {
     const result = out(await tool('find_directories').run({ directory_id: one.id }, ctx)).structuredContent;
     expect(result.directory).toMatchObject({ id: one.id, free_only: true });
   });
+
+  it('passes on the organic traffic, 1-100 for the API\'s 100, and no key without an estimate', async () => {
+    const page = example('listDirectories');
+    page.data[0].monthly_organic_visits = 36000;
+    page.data[1].monthly_organic_visits = 100;
+    page.data[2].monthly_organic_visits = null;
+    const { ctx } = context([route('GET', /\/directories$/, () => json(page))]);
+    const result = out(await tool('find_directories').run({}, ctx)).structuredContent;
+    expect(result.directories.map((item: { monthly_organic_visits?: number | string }) => item.monthly_organic_visits))
+      .toEqual([36000, '1-100', undefined]);
+    expect(result.directories.filter((item: object) => 'monthly_organic_visits' in item)).toHaveLength(2);
+  });
+
+  it('passes on the organic traffic of one read by id, and leaves off a 0', async () => {
+    const one = { ...example('getDirectory'), monthly_organic_visits: 49000000 };
+    const { ctx } = context([route('GET', /\/directories\/dir_[^/]+$/, () => json(one))]);
+    const result = out(await tool('find_directories').run({ directory_id: one.id }, ctx)).structuredContent;
+    expect(result.directory).toMatchObject({ id: one.id, monthly_organic_visits: 49000000 });
+
+    const zero = { ...example('getDirectory'), monthly_organic_visits: 0 };
+    const { ctx: zeroCtx } = context([route('GET', /\/directories\/dir_[^/]+$/, () => json(zero))]);
+    const none = out(await tool('find_directories').run({ directory_id: zero.id }, zeroCtx)).structuredContent;
+    expect('monthly_organic_visits' in none.directory).toBe(false);
+  });
 });
 
 describe('project_directories', () => {
@@ -416,6 +440,18 @@ describe('project_directories', () => {
     const rows = out(await tool('project_directories').run({ project_id: PROJECT }, ctx)).structuredContent.directories;
     expect(rows[2]).toMatchObject({ state: 'locked', reason: 'free_only', free_only: true, message: locked.message });
     expect(rows.filter((row: { free_only?: boolean }) => row.free_only !== undefined)).toHaveLength(1);
+  });
+
+  it('passes on each row\'s organic traffic, 1-100 for the API\'s 100, without a url', async () => {
+    const base = example('listProjectDirectories');
+    base.directories[0].directory.monthly_organic_visits = 170000;
+    base.directories[1].directory.monthly_organic_visits = 100;
+    base.directories[2].directory.monthly_organic_visits = null;
+    const { ctx } = context([route('GET', /\/directories$/, () => json(base))]);
+    const rows = out(await tool('project_directories').run({ project_id: PROJECT }, ctx)).structuredContent.directories;
+    expect(rows.map((row: { monthly_organic_visits?: number | string }) => row.monthly_organic_visits))
+      .toEqual([170000, '1-100', undefined]);
+    expect(rows.some((row: object) => 'url' in row)).toBe(false);
   });
 
   it('lists suggested, open and locked by default, counts every state, and pages', async () => {
