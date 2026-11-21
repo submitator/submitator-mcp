@@ -1269,6 +1269,8 @@ export interface components {
             url: string;
             /** @description The directory's Domain Rating from Ahrefs, 0 to 100. `null` until it is measured. */
             domain_rating: number | null;
+            /** @description An estimate of the visits a month the directory's site gets from Google search, worldwide, rounded to two significant figures. `100` means 100 or fewer. `null` until the estimate is above zero. It counts search visits only, so a directory that lives on direct and social visitors gets more than this. For an article platform it is the whole platform's. */
+            monthly_organic_visits?: number | null;
             /**
              * @description What the directory is about. `null` when it has no single topic.
              * @enum {string|null}
@@ -6574,6 +6576,7 @@ export interface operations {
                      *           "kind": "directory",
                      *           "url": "https://betalist.com",
                      *           "domain_rating": 73,
+                     *           "monthly_organic_visits": 24000,
                      *           "topic": "startups",
                      *           "backlink": "dofollow",
                      *           "backlink_condition": null,
@@ -6592,6 +6595,7 @@ export interface operations {
                      *           "kind": "directory",
                      *           "url": "https://www.saashub.com",
                      *           "domain_rating": 61,
+                     *           "monthly_organic_visits": 170000,
                      *           "topic": "software",
                      *           "backlink": "nofollow",
                      *           "backlink_condition": null,
@@ -6610,6 +6614,7 @@ export interface operations {
                      *           "kind": "directory",
                      *           "url": "https://www.uneed.best",
                      *           "domain_rating": 58,
+                     *           "monthly_organic_visits": 36000,
                      *           "topic": "startups",
                      *           "backlink": "dofollow",
                      *           "backlink_condition": null,
@@ -6671,6 +6676,7 @@ export interface operations {
                      *       "kind": "directory",
                      *       "url": "https://www.uneed.best",
                      *       "domain_rating": 58,
+                     *       "monthly_organic_visits": 36000,
                      *       "topic": "startups",
                      *       "backlink": "dofollow",
                      *       "backlink_condition": null,
@@ -6735,6 +6741,7 @@ export interface operations {
                      *             "kind": "directory",
                      *             "url": "https://betalist.com",
                      *             "domain_rating": 73,
+                     *             "monthly_organic_visits": 24000,
                      *             "topic": "startups",
                      *             "backlink": "dofollow",
                      *             "backlink_condition": null,
@@ -6759,6 +6766,7 @@ export interface operations {
                      *             "kind": "directory",
                      *             "url": "https://www.saashub.com",
                      *             "domain_rating": 61,
+                     *             "monthly_organic_visits": 170000,
                      *             "topic": "software",
                      *             "backlink": "nofollow",
                      *             "backlink_condition": null,
@@ -6783,6 +6791,7 @@ export interface operations {
                      *             "kind": "directory",
                      *             "url": "https://www.uneed.best",
                      *             "domain_rating": 58,
+                     *             "monthly_organic_visits": 36000,
                      *             "topic": "startups",
                      *             "backlink": "dofollow",
                      *             "backlink_condition": null,

@@ -56,7 +56,7 @@
     {
       "name": "Directories",
       "x-released-in": 1,
-      "description": "The catalog a launch picks from, highest Domain Rating first. Domain Rating (DR) is a 0 to 100 score of a site's backlink profile, measured by Ahrefs.\n\n`kind` tells a directory from an article platform, where the listing is a post about the product. A launch or an add takes an article platform only when you name it in `include`: `auto`, `exclude` and auto-replace never take one.\n\n`outdated` marks a directory that lately seems to publish few new products. It is a sign, not a verdict, and it changes nothing a launch picks.\n\n`backlink_condition` says what a `dofollow` link depends on: `badge` for a directory that links dofollow only while its badge is on the product's site. Verify the project's badge before a launch or an add takes one.\n\n`under_maintenance` marks a directory that is temporarily turned off while we tune it. It stays in the catalog and comes back on its own; until then a launch, an add and auto-replace do not take it, and `include` answers 422 `invalid_directories` for it.\n\n`free_only` marks a directory that takes only free products. For a project whose `pricing_model` is not `free` it is locked: a launch, an add and auto-replace pass it by, and `include` answers 422 `invalid_directories` for it.\n\n`GET /projects/{project_id}/directories` shows what each directory is to one project: what `auto` would take, what else you can name, and what is excluded, listed or locked, with the reason. Pick from it and send your pick as `include`.\n\nBefore your first purchase, test keys see the top 20 directories only, and no article platform."
+      "description": "The catalog a launch picks from, highest Domain Rating first. Domain Rating (DR) is a 0 to 100 score of a site's backlink profile, measured by Ahrefs.\n\n`kind` tells a directory from an article platform, where the listing is a post about the product. A launch or an add takes an article platform only when you name it in `include`: `auto`, `exclude` and auto-replace never take one.\n\n`outdated` marks a directory that lately seems to publish few new products. It is a sign, not a verdict, and it changes nothing a launch picks.\n\n`backlink_condition` says what a `dofollow` link depends on: `badge` for a directory that links dofollow only while its badge is on the product's site. Verify the project's badge before a launch or an add takes one.\n\n`under_maintenance` marks a directory that is temporarily turned off while we tune it. It stays in the catalog and comes back on its own; until then a launch, an add and auto-replace do not take it, and `include` answers 422 `invalid_directories` for it.\n\n`free_only` marks a directory that takes only free products. For a project whose `pricing_model` is not `free` it is locked: a launch, an add and auto-replace pass it by, and `include` answers 422 `invalid_directories` for it.\n\n`monthly_organic_visits` estimates the visits a month the directory's site gets from Google search, worldwide, rounded to two significant figures: `100` means 100 or fewer, and `null` means no estimate above zero. It counts search visits only and changes nothing a launch picks.\n\n`GET /projects/{project_id}/directories` shows what each directory is to one project: what `auto` would take, what else you can name, and what is excluded, listed or locked, with the reason. Pick from it and send your pick as `include`.\n\nBefore your first purchase, test keys see the top 20 directories only, and no article platform."
     },
     {
       "name": "Test mode",
@@ -5713,6 +5713,7 @@
                       "kind": "directory",
                       "url": "https://betalist.com",
                       "domain_rating": 73,
+                      "monthly_organic_visits": 24000,
                       "topic": "startups",
                       "backlink": "dofollow",
                       "backlink_condition": null,
@@ -5731,6 +5732,7 @@
                       "kind": "directory",
                       "url": "https://www.saashub.com",
                       "domain_rating": 61,
+                      "monthly_organic_visits": 170000,
                       "topic": "software",
                       "backlink": "nofollow",
                       "backlink_condition": null,
@@ -5749,6 +5751,7 @@
                       "kind": "directory",
                       "url": "https://www.uneed.best",
                       "domain_rating": 58,
+                      "monthly_organic_visits": 36000,
                       "topic": "startups",
                       "backlink": "dofollow",
                       "backlink_condition": null,
@@ -5834,6 +5837,7 @@
                   "kind": "directory",
                   "url": "https://www.uneed.best",
                   "domain_rating": 58,
+                  "monthly_organic_visits": 36000,
                   "topic": "startups",
                   "backlink": "dofollow",
                   "backlink_condition": null,
@@ -5922,6 +5926,7 @@
                         "kind": "directory",
                         "url": "https://betalist.com",
                         "domain_rating": 73,
+                        "monthly_organic_visits": 24000,
                         "topic": "startups",
                         "backlink": "dofollow",
                         "backlink_condition": null,
@@ -5946,6 +5951,7 @@
                         "kind": "directory",
                         "url": "https://www.saashub.com",
                         "domain_rating": 61,
+                        "monthly_organic_visits": 170000,
                         "topic": "software",
                         "backlink": "nofollow",
                         "backlink_condition": null,
@@ -5970,6 +5976,7 @@
                         "kind": "directory",
                         "url": "https://www.uneed.best",
                         "domain_rating": 58,
+                        "monthly_organic_visits": 36000,
                         "topic": "startups",
                         "backlink": "dofollow",
                         "backlink_condition": null,
@@ -9045,6 +9052,15 @@
             "minimum": 0,
             "maximum": 100,
             "description": "The directory's Domain Rating from Ahrefs, 0 to 100. `null` until it is measured."
+          },
+          "monthly_organic_visits": {
+            "x-released-in": 5,
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 100,
+            "description": "An estimate of the visits a month the directory's site gets from Google search, worldwide, rounded to two significant figures. `100` means 100 or fewer. `null` until the estimate is above zero. It counts search visits only, so a directory that lives on direct and social visitors gets more than this. For an article platform it is the whole platform's."
           },
           "topic": {
             "type": [
