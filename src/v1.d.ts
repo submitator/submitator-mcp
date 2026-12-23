@@ -252,7 +252,7 @@ export interface paths {
         put?: never;
         /**
          * Launch a project
-         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to 110: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 100 in progress wait in `pending` and start as others finish.
+         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to 200: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.
          */
         post: operations["launchProject"];
         delete?: never;
@@ -822,7 +822,7 @@ export interface paths {
         };
         /**
          * List a project's logins
-         * @description Returns the accounts created for the project on directories that need one, by directory name, with the one password they all use. A login is ready once its account exists; until then it is being set up. Logins are credentials: a read-only key gets 403 `permission_denied`, and responses carry `Cache-Control: no-store`.
+         * @description Returns the accounts created for the project on directories that need one, by directory name, with the one password of the logins whose `sign_in` is `password`. A login is ready once its account exists; until then it is being set up. Logins are credentials: a read-only key gets 403 `permission_denied`, and responses carry `Cache-Control: no-store`.
          */
         get: operations["listProjectLogins"];
         put?: never;
@@ -848,7 +848,7 @@ export interface paths {
         };
         /**
          * List the emails a login received
-         * @description Returns up to 25 emails the listing's directory sent to its login, newest first, as text with their links. Use it for a confirmation code or a password reset link. A login whose `emails_count` is `null` receives its emails at your client's own address, and this returns 404 for it.
+         * @description Returns up to 25 emails the listing's directory sent to its login, newest first, as text with their links. Use it for a sign-in link or code, a confirmation code or a password reset link. A login whose `emails_count` is `null` receives its emails at your client's own address, and this returns 404 for it.
          */
         get: operations["listLoginEmails"];
         put?: never;
@@ -1228,7 +1228,7 @@ export interface components {
             capacity: {
                 /** @description Listings in progress now. */
                 in_flight: number;
-                /** @description How many listings can be in progress at once. 100 unless we agreed on more. */
+                /** @description How many listings can be in progress at once. 200 unless we agreed on another number. */
                 limit: number;
             };
             /** @description Your request budget for the current UTC hour, the same numbers as the `RateLimit-*` headers. */
@@ -1329,7 +1329,7 @@ export interface components {
             livemode: boolean;
             /** @description The project's id. */
             project: string;
-            /** @description The most directories a pick takes now: 110 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`. */
+            /** @description The most directories a pick takes now: 200 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`. */
             limit: number;
             /** @description Every directory of the catalog, highest Domain Rating first. Before your first purchase, the top 20 directories only. */
             directories: components["schemas"]["ProjectDirectory"][];
@@ -1758,7 +1758,7 @@ export interface components {
         };
         /** @description How the launch's directories are spent. Listings that end `not_accepted` or `cancelled` give their part back. */
         Allowance: {
-            /** @description Directories the launch covers, 110, or 100 for a live project launched before launches grew to 110 in November 2026. Test projects read 110. */
+            /** @description Directories the launch covers, 200. A live project launched before launches grew to 200 on 24 December 2026 keeps its 110 or 100. Test projects read 200. */
             total: number;
             /** @description Listings that reached their directory, `submitted` or `live`. */
             used: number;
@@ -1805,7 +1805,7 @@ export interface components {
             directories: {
                 /** @description How many directories it would pick, at most `limit`. */
                 selected: number;
-                /** @description The most it can pick, 110 for a launch, or the free allowance for a launched project. */
+                /** @description The most it can pick, 200 for a launch, or the free allowance for a launched project. */
                 limit: number;
                 /** @description The highest Domain Rating among them. `null` when none is picked. */
                 top_domain_rating: number | null;
@@ -1854,7 +1854,7 @@ export interface components {
         LaunchRequest: {
             /** @description Which directories to launch with. Defaults to `auto`. */
             directories?: components["schemas"]["DirectorySelection"];
-            /** @description Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 110 directories grows: within a day we add the best fitting directories up to 110, never one in `excluded_directories` and never an article platform. */
+            /** @description Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 200 directories grows: within a day we add the best fitting directories up to 200, never one in `excluded_directories` and never an article platform. */
             auto_replace?: boolean;
             /** @description Replaces the project's `excluded_directories`, as `PATCH /projects/{project_id}` would, together with the launch: a launch that fails leaves the list as it was. The launch's own pick already leaves these out, unless `include` names them. Leave it out to keep the project's list. */
             excluded_directories?: string[];
@@ -1884,7 +1884,7 @@ export interface components {
             /**
              * @description Where the listing stands:
              *
-             *     - `pending`: waiting to start. Listings start as capacity frees: up to 100 of yours are in progress at once.
+             *     - `pending`: waiting to start. Listings start as capacity frees: up to 200 of yours are in progress at once.
              *     - `in_progress`: being prepared and sent to the directory.
              *     - `action_required`: waiting on you or your client; `action` says what.
              *     - `submitted`: the directory has it and is reviewing it.
@@ -2035,7 +2035,7 @@ export interface components {
              * @enum {string}
              */
             format: "pdf" | "xlsx";
-            /** @description `true` to add the directory logins and the password they share: a page in the PDF, a sheet in the XLSX. Such a report never appears on a share link's page, and only a key with full permissions downloads its file. Defaults to `false`. */
+            /** @description `true` to add the directory logins, how each signs in and the password of those that use one: a page in the PDF, a sheet in the XLSX. Such a report never appears on a share link's page, and only a key with full permissions downloads its file. Defaults to `false`. */
             include_logins?: boolean;
         };
         /**
@@ -2271,7 +2271,7 @@ export interface components {
              */
             expires_at?: string | null;
         };
-        /** @description The accounts created for a project on directories that need one, and the password they share. */
+        /** @description The accounts created for a project on directories that need one, and the password of those that sign in with one. */
         ProjectLogins: {
             /**
              * @description Always `project_logins`.
@@ -2282,12 +2282,12 @@ export interface components {
             livemode: boolean;
             /** @description The project's id. */
             project: string;
-            /** @description The password of every login below. Keep it unchanged while listings are in progress: each account signs in with it. `null` when the project has no login yet. */
+            /** @description The password of every login below whose `sign_in` is `password`. Keep it unchanged while listings are in progress: those accounts sign in with it. `null` when the project has no login yet. */
             password: string | null;
-            /** @description One login per listing whose directory needed an account, by directory name. */
+            /** @description One login per listing whose directory took the product with an email: an account, or for `sign_in` `none` the email alone. By directory name. */
             logins: components["schemas"]["Login"][];
         };
-        /** @description The account created for the project at one listing's directory. */
+        /** @description The account created for the project at one listing's directory, or for `sign_in` `none` the email the directory took the listing with. */
         Login: {
             /**
              * @description Always `login`.
@@ -2300,14 +2300,16 @@ export interface components {
             directory: components["schemas"]["DirectoryRef"];
             /**
              * Format: uri
-             * @description The directory's site, where the account signs in.
+             * @description The directory's site, where an account signs in.
              */
             site_url: string;
             /** @description The account's email. Your client's own address, or one we receive mail at for the project. */
             email: string;
-            /** @description The account's username where the directory signs in with one. `null` where it signs in with the email. */
+            /** @description The account's username where the directory signs in with one. `null` where the email is the login name. */
             username: string | null;
-            /** @description `true` once the account exists. `false` while it is being set up: do not sign in yet. */
+            /** @description How your client signs in. `password`: with the email (or the username) and the project's password. `email`: the directory has no password for this account; asked on its sign-in page, it emails a link or a code to `email`, and when `emails_count` is not `null`, `GET /listings/{listing_id}/emails` lists it. `none`: the directory took the listing with the email and made no account, so there is nothing to sign in to. New values can appear. */
+            sign_in?: string;
+            /** @description `true` once the account exists. `false` while it is being set up: do not sign in yet. For `sign_in` `none`, `true` once the directory took the listing. */
             ready: boolean;
             /** @description How many emails `GET /listings/{listing_id}/emails` returns for this login, up to 25. `null` when the emails go to your client's own address. */
             emails_count: number | null;
@@ -2949,7 +2951,7 @@ export interface operations {
                      *       },
                      *       "capacity": {
                      *         "in_flight": 25,
-                     *         "limit": 100
+                     *         "limit": 200
                      *       },
                      *       "rate_limit": {
                      *         "limit": 3600,
@@ -3315,10 +3317,10 @@ export interface operations {
                      *       "auto_replace": true,
                      *       "excluded_directories": [],
                      *       "allowance": {
-                     *         "total": 110,
+                     *         "total": 200,
                      *         "used": 78,
                      *         "reserved": 14,
-                     *         "available": 18
+                     *         "available": 108
                      *       },
                      *       "progress": {
                      *         "total": 96,
@@ -3489,10 +3491,10 @@ export interface operations {
                      *           "auto_replace": true,
                      *           "excluded_directories": [],
                      *           "allowance": {
-                     *             "total": 110,
+                     *             "total": 200,
                      *             "used": 78,
                      *             "reserved": 14,
-                     *             "available": 18
+                     *             "available": 108
                      *           },
                      *           "progress": {
                      *             "total": 96,
@@ -3761,10 +3763,10 @@ export interface operations {
                      *             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                      *           ],
                      *           "allowance": {
-                     *             "total": 110,
+                     *             "total": 200,
                      *             "used": 72,
                      *             "reserved": 20,
-                     *             "available": 18
+                     *             "available": 108
                      *           },
                      *           "progress": {
                      *             "total": 92,
@@ -4479,7 +4481,7 @@ export interface operations {
                      *       "missing": [],
                      *       "directories": {
                      *         "selected": 87,
-                     *         "limit": 110,
+                     *         "limit": 200,
                      *         "top_domain_rating": 92,
                      *         "median_domain_rating": 48
                      *       },
@@ -4643,10 +4645,10 @@ export interface operations {
                      *       "auto_replace": true,
                      *       "excluded_directories": [],
                      *       "allowance": {
-                     *         "total": 110,
+                     *         "total": 200,
                      *         "used": 0,
                      *         "reserved": 87,
-                     *         "available": 23
+                     *         "available": 113
                      *       },
                      *       "progress": {
                      *         "total": 87,
@@ -4793,10 +4795,10 @@ export interface operations {
                      *           "auto_replace": true,
                      *           "excluded_directories": [],
                      *           "allowance": {
-                     *             "total": 110,
+                     *             "total": 200,
                      *             "used": 78,
                      *             "reserved": 14,
-                     *             "available": 18
+                     *             "available": 108
                      *           },
                      *           "progress": {
                      *             "total": 96,
@@ -5016,10 +5018,10 @@ export interface operations {
                      *       "auto_replace": true,
                      *       "excluded_directories": [],
                      *       "allowance": {
-                     *         "total": 110,
+                     *         "total": 200,
                      *         "used": 53,
                      *         "reserved": 39,
-                     *         "available": 18
+                     *         "available": 108
                      *       },
                      *       "progress": {
                      *         "total": 96,
@@ -5687,10 +5689,10 @@ export interface operations {
                      *               "auto_replace": true,
                      *               "excluded_directories": [],
                      *               "allowance": {
-                     *                 "total": 110,
+                     *                 "total": 200,
                      *                 "used": 78,
                      *                 "reserved": 14,
-                     *                 "available": 18
+                     *                 "available": 108
                      *               },
                      *               "progress": {
                      *                 "total": 96,
@@ -6730,7 +6732,7 @@ export interface operations {
                      *       "object": "project_directories",
                      *       "livemode": false,
                      *       "project": "prj_4QzX1m9Lr2Vb7Nc8Tk3HwP",
-                     *       "limit": 110,
+                     *       "limit": 200,
                      *       "directories": [
                      *         {
                      *           "directory": {
@@ -6976,7 +6978,7 @@ export interface operations {
                      *       },
                      *       "capacity": {
                      *         "in_flight": 25,
-                     *         "limit": 100
+                     *         "limit": 200
                      *       },
                      *       "rate_limit": {
                      *         "limit": 3600,
@@ -7218,6 +7220,7 @@ export interface operations {
                      *           "site_url": "https://betalist.com",
                      *           "email": "founder@ledgerly.test",
                      *           "username": null,
+                     *           "sign_in": "password",
                      *           "ready": true,
                      *           "emails_count": null
                      *         },
@@ -7234,6 +7237,7 @@ export interface operations {
                      *           "site_url": "https://www.saashub.com",
                      *           "email": "ledgerly84@login.test",
                      *           "username": "ledgerly91",
+                     *           "sign_in": "password",
                      *           "ready": true,
                      *           "emails_count": 2
                      *         }
@@ -7446,10 +7450,10 @@ export interface operations {
                  *           "auto_replace": true,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 110,
+                 *             "total": 200,
                  *             "used": 0,
                  *             "reserved": 87,
-                 *             "available": 23
+                 *             "available": 113
                  *           },
                  *           "progress": {
                  *             "total": 87,
@@ -7608,10 +7612,10 @@ export interface operations {
                  *           "auto_replace": true,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 110,
+                 *             "total": 200,
                  *             "used": 53,
                  *             "reserved": 39,
-                 *             "available": 18
+                 *             "available": 108
                  *           },
                  *           "progress": {
                  *             "total": 96,
@@ -7760,10 +7764,10 @@ export interface operations {
                  *             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                  *           ],
                  *           "allowance": {
-                 *             "total": 110,
+                 *             "total": 200,
                  *             "used": 40,
                  *             "reserved": 52,
-                 *             "available": 18
+                 *             "available": 108
                  *           },
                  *           "progress": {
                  *             "total": 92,
@@ -7922,10 +7926,10 @@ export interface operations {
                  *           "auto_replace": true,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 110,
+                 *             "total": 200,
                  *             "used": 78,
                  *             "reserved": 14,
-                 *             "available": 18
+                 *             "available": 108
                  *           },
                  *           "progress": {
                  *             "total": 96,
@@ -8073,10 +8077,10 @@ export interface operations {
                  *             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                  *           ],
                  *           "allowance": {
-                 *             "total": 110,
+                 *             "total": 200,
                  *             "used": 40,
                  *             "reserved": 52,
-                 *             "available": 18
+                 *             "available": 108
                  *           },
                  *           "progress": {
                  *             "total": 92,
@@ -8216,10 +8220,10 @@ export interface operations {
                  *           "auto_replace": false,
                  *           "excluded_directories": [],
                  *           "allowance": {
-                 *             "total": 110,
+                 *             "total": 200,
                  *             "used": 85,
                  *             "reserved": 0,
-                 *             "available": 25
+                 *             "available": 115
                  *           },
                  *           "progress": {
                  *             "total": 88,

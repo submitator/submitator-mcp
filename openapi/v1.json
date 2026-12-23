@@ -4,7 +4,7 @@
     "title": "Submitator API",
     "version": "1.0.0",
     "summary": "Launch your clients' products on directories, under your brand.",
-    "description": "Create a project for each of your clients, launch it, and follow every directory listing until it is live. One launch covers up to 110 directories for one project.\n\nSend your key as `Authorization: Bearer <key>`. Keys that start with `sbm_live_` work on real listings; keys that start with `sbm_test_` run a simulation and spend nothing.\n\nRequests and responses are JSON. Ids are strings with a type prefix, such as `prj_` for projects, and times are ISO 8601 in UTC. Lists page with cursors, and every error has the same shape, with a stable `code` and a `doc_url`.\n\nGuides, a quickstart, the error reference and the versioning policy live at https://submitator.com/docs."
+    "description": "Create a project for each of your clients, launch it, and follow every directory listing until it is live. One launch covers up to 200 directories for one project.\n\nSend your key as `Authorization: Bearer <key>`. Keys that start with `sbm_live_` work on real listings; keys that start with `sbm_test_` run a simulation and spend nothing.\n\nRequests and responses are JSON. Ids are strings with a type prefix, such as `prj_` for projects, and times are ISO 8601 in UTC. Lists page with cursors, and every error has the same shape, with a stable `code` and a `doc_url`.\n\nGuides, a quickstart, the error reference and the versioning policy live at https://submitator.com/docs."
   },
   "servers": [
     {
@@ -31,7 +31,7 @@
     {
       "name": "Launch",
       "x-released-in": 1,
-      "description": "Preview, pick, launch and follow the listings. `GET /projects/{project_id}/readiness` is free and shows what a launch would do, and `GET /projects/{project_id}/directories` what each directory is to the project; `POST /projects/{project_id}/launch` uses 1 launch and creates up to 110 listings, one per directory.\n\nA launch, and an add after it, takes `auto`, an `include` list or an `exclude` list, and `excluded_directories` to replace the project's exclusions in the same request. An article platform goes only by `include`; auto-replace never adds one, nor an excluded directory.\n\nA listing moves `pending` → `in_progress` → `submitted` → `live`, or ends `not_accepted` or `cancelled`. When it waits on you or your client it shows `action_required` with an `action` to take. Listing times are rounded down to the hour."
+      "description": "Preview, pick, launch and follow the listings. `GET /projects/{project_id}/readiness` is free and shows what a launch would do, and `GET /projects/{project_id}/directories` what each directory is to the project; `POST /projects/{project_id}/launch` uses 1 launch and creates up to 200 listings, one per directory.\n\nA launch, and an add after it, takes `auto`, an `include` list or an `exclude` list, and `excluded_directories` to replace the project's exclusions in the same request. An article platform goes only by `include`; auto-replace never adds one, nor an excluded directory.\n\nA listing moves `pending` → `in_progress` → `submitted` → `live`, or ends `not_accepted` or `cancelled`. When it waits on you or your client it shows `action_required` with an `action` to take. Listing times are rounded down to the hour."
     },
     {
       "name": "Badge",
@@ -41,7 +41,7 @@
     {
       "name": "Reports",
       "x-released-in": 1,
-      "description": "PDF and XLSX reports of a project's listings, prepared under your agency's name. Build one, wait until it is `ready`, and download it within 7 days.\n\nSend `include_logins: true` to add the directory logins and their password, for your client to take over the accounts. Such a report never appears on a share link's page, and only a key with full permissions downloads it."
+      "description": "PDF and XLSX reports of a project's listings, prepared under your agency's name. Build one, wait until it is `ready`, and download it within 7 days.\n\nSend `include_logins: true` to add the directory logins, how each signs in and the password of those that use one, for your client to take over the accounts. Such a report never appears on a share link's page, and only a key with full permissions downloads it."
     },
     {
       "name": "Events",
@@ -61,7 +61,7 @@
     {
       "name": "Test mode",
       "x-released-in": 3,
-      "description": "With a `sbm_test_` key every call works as in live mode, on separate data, and nothing is submitted or spent. Share links are the one exception: a client page needs a live project, so creating one answers 422 `validation_failed` and reading or turning one off answers 404. Listings move on their own: `in_progress` after 1 to 5 minutes, `submitted` after 3 to 8 minutes and an outcome after 6 to 15 minutes, where 80% go `live`, 12% end `not_accepted` and 8% stay `submitted`. The outcome depends only on the listing's id, so a listing always ends the same way.\n\nApart from webhook deliveries, nothing leaves our servers in test mode. Image URLs are not downloaded and files are checked but not stored, feed URLs have the right shape but return 404, and autofill and Domain Ratings are simulated. Hosts on `.test` and `.example` are accepted here and rejected in live mode.\n\nLogins are placeholders: about 45% of test listings get one, on the project's contact email or on an address at `login.test`, with a password made from the project's id and sample emails whose links point to `login.test`. Nothing signs up anywhere.\n\nTwo inputs fail on purpose: a host that starts with `nobadge.` never passes badge verification, and an image URL ending in `/fail.png` returns `image_unreachable`. Test data is deleted after 30 days without activity."
+      "description": "With a `sbm_test_` key every call works as in live mode, on separate data, and nothing is submitted or spent. Share links are the one exception: a client page needs a live project, so creating one answers 422 `validation_failed` and reading or turning one off answers 404. Listings move on their own: `in_progress` after 1 to 5 minutes, `submitted` after 3 to 8 minutes and an outcome after 6 to 15 minutes, where 80% go `live`, 12% end `not_accepted` and 8% stay `submitted`. The outcome depends only on the listing's id, so a listing always ends the same way.\n\nApart from webhook deliveries, nothing leaves our servers in test mode. Image URLs are not downloaded and files are checked but not stored, feed URLs have the right shape but return 404, and autofill and Domain Ratings are simulated. Hosts on `.test` and `.example` are accepted here and rejected in live mode.\n\nLogins are placeholders: about 45% of test listings get one, on the project's contact email or on an address at `login.test`, with a password made from the project's id and sample emails whose links point to `login.test`. About six in ten sign in with the password, three with an emailed link or code and one has no account (`sign_in`). Nothing signs up anywhere.\n\nTwo inputs fail on purpose: a host that starts with `nobadge.` never passes badge verification, and an image URL ending in `/fail.png` returns `image_unreachable`. Test data is deleted after 30 days without activity."
     },
     {
       "name": "Share links",
@@ -71,7 +71,7 @@
     {
       "name": "Logins",
       "x-released-in": 5,
-      "description": "The accounts created for your client on directories that need one: where each signs in, its email and username, whether it is ready, and the one password they all use. Hand them to your client, so your client owns the listings.\n\nLogins are credentials. A read-only key gets 403 `permission_denied`, responses carry `Cache-Control: no-store`, and logins never appear in events or webhooks."
+      "description": "The accounts created for your client on directories that need one: where and how each signs in, its email and username, whether it is ready, and the one password of those that use it. Some directories sign in with a link or a code they email instead of a password, and a few take a listing with the email alone and make no account (`sign_in`). Hand them to your client, so your client owns the listings.\n\nLogins are credentials. A read-only key gets 403 `permission_denied`, responses carry `Cache-Control: no-store`, and logins never appear in events or webhooks."
     }
   ],
   "paths": {
@@ -189,7 +189,7 @@
                   },
                   "capacity": {
                     "in_flight": 25,
-                    "limit": 100
+                    "limit": 200
                   },
                   "rate_limit": {
                     "limit": 3600,
@@ -580,10 +580,10 @@
                           "auto_replace": true,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 110,
+                            "total": 200,
                             "used": 78,
                             "reserved": 14,
-                            "available": 18
+                            "available": 108
                           },
                           "progress": {
                             "total": 96,
@@ -857,10 +857,10 @@
                             "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                           ],
                           "allowance": {
-                            "total": 110,
+                            "total": 200,
                             "used": 72,
                             "reserved": 20,
-                            "available": 18
+                            "available": 108
                           },
                           "progress": {
                             "total": 92,
@@ -947,10 +947,10 @@
                           "auto_replace": false,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 110,
+                            "total": 200,
                             "used": 85,
                             "reserved": 0,
-                            "available": 25
+                            "available": 115
                           },
                           "progress": {
                             "total": 88,
@@ -1066,10 +1066,10 @@
                           "auto_replace": true,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 110,
+                            "total": 200,
                             "used": 78,
                             "reserved": 14,
-                            "available": 18
+                            "available": 108
                           },
                           "progress": {
                             "total": 96,
@@ -1245,10 +1245,10 @@
                   "auto_replace": true,
                   "excluded_directories": [],
                   "allowance": {
-                    "total": 110,
+                    "total": 200,
                     "used": 78,
                     "reserved": 14,
-                    "available": 18
+                    "available": 108
                   },
                   "progress": {
                     "total": 96,
@@ -1545,10 +1545,10 @@
                         "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                       ],
                       "allowance": {
-                        "total": 110,
+                        "total": 200,
                         "used": 72,
                         "reserved": 20,
-                        "available": 18
+                        "available": 108
                       },
                       "progress": {
                         "total": 92,
@@ -1763,10 +1763,10 @@
                       "auto_replace": true,
                       "excluded_directories": [],
                       "allowance": {
-                        "total": 110,
+                        "total": 200,
                         "used": 78,
                         "reserved": 14,
-                        "available": 18
+                        "available": 108
                       },
                       "progress": {
                         "total": 96,
@@ -2663,7 +2663,7 @@
                   "missing": [],
                   "directories": {
                     "selected": 87,
-                    "limit": 110,
+                    "limit": 200,
                     "top_domain_rating": 92,
                     "median_domain_rating": 48
                   },
@@ -2726,7 +2726,7 @@
       "post": {
         "operationId": "launchProject",
         "summary": "Launch a project",
-        "description": "Uses 1 launch and creates a listing in `pending` for each directory picked, up to 110: `\"auto\"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 100 in progress wait in `pending` and start as others finish.",
+        "description": "Uses 1 launch and creates a listing in `pending` for each directory picked, up to 200: `\"auto\"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.",
         "tags": [
           "Launch"
         ],
@@ -2904,10 +2904,10 @@
                   "auto_replace": true,
                   "excluded_directories": [],
                   "allowance": {
-                    "total": 110,
+                    "total": 200,
                     "used": 0,
                     "reserved": 87,
-                    "available": 23
+                    "available": 113
                   },
                   "progress": {
                     "total": 87,
@@ -3060,10 +3060,10 @@
                       "auto_replace": true,
                       "excluded_directories": [],
                       "allowance": {
-                        "total": 110,
+                        "total": 200,
                         "used": 78,
                         "reserved": 14,
-                        "available": 18
+                        "available": 108
                       },
                       "progress": {
                         "total": 96,
@@ -3325,10 +3325,10 @@
                   "auto_replace": true,
                   "excluded_directories": [],
                   "allowance": {
-                    "total": 110,
+                    "total": 200,
                     "used": 53,
                     "reserved": 39,
-                    "available": 18
+                    "available": 108
                   },
                   "progress": {
                     "total": 96,
@@ -3379,11 +3379,11 @@
                 },
                 "examples": {
                   "allowance_exhausted": {
-                    "summary": "All 110 are used or reserved",
+                    "summary": "All 200 are used or reserved",
                     "value": {
                       "error": {
                         "code": "allowance_exhausted",
-                        "message": "Ledgerly has no free allowance: listings use or reserve all 110. Listings that end not_accepted or cancelled give theirs back.",
+                        "message": "Ledgerly has no free allowance: listings use or reserve all 200. Listings that end not_accepted or cancelled give theirs back.",
                         "doc_url": "https://submitator.com/docs/errors#allowance_exhausted",
                         "request_id": "7061f538-ffc2-4c03-935a-9c6714a85f24"
                       }
@@ -4461,10 +4461,10 @@
                           "auto_replace": true,
                           "excluded_directories": [],
                           "allowance": {
-                            "total": 110,
+                            "total": 200,
                             "used": 78,
                             "reserved": 14,
-                            "available": 18
+                            "available": 108
                           },
                           "progress": {
                             "total": 96,
@@ -5915,7 +5915,7 @@
                   "object": "project_directories",
                   "livemode": false,
                   "project": "prj_4QzX1m9Lr2Vb7Nc8Tk3HwP",
-                  "limit": 110,
+                  "limit": 200,
                   "directories": [
                     {
                       "directory": {
@@ -6219,7 +6219,7 @@
                   },
                   "capacity": {
                     "in_flight": 25,
-                    "limit": 100
+                    "limit": 200
                   },
                   "rate_limit": {
                     "limit": 3600,
@@ -6506,7 +6506,7 @@
       "get": {
         "operationId": "listProjectLogins",
         "summary": "List a project's logins",
-        "description": "Returns the accounts created for the project on directories that need one, by directory name, with the one password they all use. A login is ready once its account exists; until then it is being set up. Logins are credentials: a read-only key gets 403 `permission_denied`, and responses carry `Cache-Control: no-store`.",
+        "description": "Returns the accounts created for the project on directories that need one, by directory name, with the one password of the logins whose `sign_in` is `password`. A login is ready once its account exists; until then it is being set up. Logins are credentials: a read-only key gets 403 `permission_denied`, and responses carry `Cache-Control: no-store`.",
         "tags": [
           "Logins"
         ],
@@ -6560,6 +6560,7 @@
                       "site_url": "https://betalist.com",
                       "email": "founder@ledgerly.test",
                       "username": null,
+                      "sign_in": "password",
                       "ready": true,
                       "emails_count": null
                     },
@@ -6576,6 +6577,7 @@
                       "site_url": "https://www.saashub.com",
                       "email": "ledgerly84@login.test",
                       "username": "ledgerly91",
+                      "sign_in": "password",
                       "ready": true,
                       "emails_count": 2
                     }
@@ -6614,7 +6616,7 @@
       "get": {
         "operationId": "listLoginEmails",
         "summary": "List the emails a login received",
-        "description": "Returns up to 25 emails the listing's directory sent to its login, newest first, as text with their links. Use it for a confirmation code or a password reset link. A login whose `emails_count` is `null` receives its emails at your client's own address, and this returns 404 for it.",
+        "description": "Returns up to 25 emails the listing's directory sent to its login, newest first, as text with their links. Use it for a sign-in link or code, a confirmation code or a password reset link. A login whose `emails_count` is `null` receives its emails at your client's own address, and this returns 404 for it.",
         "tags": [
           "Logins"
         ],
@@ -6871,10 +6873,10 @@
                     "auto_replace": true,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 110,
+                      "total": 200,
                       "used": 0,
                       "reserved": 87,
-                      "available": 23
+                      "available": 113
                     },
                     "progress": {
                       "total": 87,
@@ -7028,10 +7030,10 @@
                     "auto_replace": true,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 110,
+                      "total": 200,
                       "used": 53,
                       "reserved": 39,
-                      "available": 18
+                      "available": 108
                     },
                     "progress": {
                       "total": 96,
@@ -7175,10 +7177,10 @@
                       "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                     ],
                     "allowance": {
-                      "total": 110,
+                      "total": 200,
                       "used": 40,
                       "reserved": 52,
-                      "available": 18
+                      "available": 108
                     },
                     "progress": {
                       "total": 92,
@@ -7332,10 +7334,10 @@
                     "auto_replace": true,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 110,
+                      "total": 200,
                       "used": 78,
                       "reserved": 14,
-                      "available": 18
+                      "available": 108
                     },
                     "progress": {
                       "total": 96,
@@ -7478,10 +7480,10 @@
                       "dir_3Vb8Qm2Xk6Lt9Wr4Nc1ZpG"
                     ],
                     "allowance": {
-                      "total": 110,
+                      "total": 200,
                       "used": 40,
                       "reserved": 52,
-                      "available": 18
+                      "available": 108
                     },
                     "progress": {
                       "total": 92,
@@ -7616,10 +7618,10 @@
                     "auto_replace": false,
                     "excluded_directories": [],
                     "allowance": {
-                      "total": 110,
+                      "total": 200,
                       "used": 85,
                       "reserved": 0,
-                      "available": 25
+                      "available": 115
                     },
                     "progress": {
                       "total": 88,
@@ -8965,7 +8967,7 @@
               "limit": {
                 "type": "integer",
                 "minimum": 1,
-                "description": "How many listings can be in progress at once. 100 unless we agreed on more."
+                "description": "How many listings can be in progress at once. 200 unless we agreed on another number."
               }
             }
           },
@@ -9229,7 +9231,7 @@
           "limit": {
             "type": "integer",
             "minimum": 0,
-            "description": "The most directories a pick takes now: 110 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`."
+            "description": "The most directories a pick takes now: 200 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`."
           },
           "directories": {
             "type": "array",
@@ -10377,7 +10379,7 @@
         "properties": {
           "total": {
             "type": "integer",
-            "description": "Directories the launch covers, 110, or 100 for a live project launched before launches grew to 110 in November 2026. Test projects read 110."
+            "description": "Directories the launch covers, 200. A live project launched before launches grew to 200 on 24 December 2026 keeps its 110 or 100. Test projects read 200."
           },
           "used": {
             "type": "integer",
@@ -10502,7 +10504,7 @@
               },
               "limit": {
                 "type": "integer",
-                "description": "The most it can pick, 110 for a launch, or the free allowance for a launched project."
+                "description": "The most it can pick, 200 for a launch, or the free allowance for a launched project."
               },
               "top_domain_rating": {
                 "type": [
@@ -10622,7 +10624,7 @@
               "include": {
                 "type": "array",
                 "minItems": 1,
-                "maxItems": 110,
+                "maxItems": 200,
                 "uniqueItems": true,
                 "items": {
                   "type": "string",
@@ -10664,7 +10666,7 @@
           },
           "auto_replace": {
             "type": "boolean",
-            "description": "Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 110 directories grows: within a day we add the best fitting directories up to 110, never one in `excluded_directories` and never an article platform."
+            "description": "Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 200 directories grows: within a day we add the best fitting directories up to 200, never one in `excluded_directories` and never an article platform."
           },
           "excluded_directories": {
             "x-released-in": 5,
@@ -10752,7 +10754,7 @@
               "not_accepted",
               "cancelled"
             ],
-            "description": "Where the listing stands:\n\n- `pending`: waiting to start. Listings start as capacity frees: up to 100 of yours are in progress at once.\n- `in_progress`: being prepared and sent to the directory.\n- `action_required`: waiting on you or your client; `action` says what.\n- `submitted`: the directory has it and is reviewing it.\n- `live`: published; `live_url` points to it.\n- `not_accepted`: the directory declined it, could not take it, or took it down; `reason` says which.\n- `cancelled`: withdrawn before it reached the directory.\n\nThe usual path is `pending` → `in_progress` ⇄ `action_required` → `submitted` → `live`, and some listings go live without `submitted`. Rare corrections each send their own event: `live` → `not_accepted` (`removed`), `live` → `submitted`, and `not_accepted` or `cancelled` → `pending`, `in_progress`, `submitted` or `live`. The console and reports show the statuses as Pending, In progress, Needs you, Submitted, Live, Not accepted and Cancelled."
+            "description": "Where the listing stands:\n\n- `pending`: waiting to start. Listings start as capacity frees: up to 200 of yours are in progress at once.\n- `in_progress`: being prepared and sent to the directory.\n- `action_required`: waiting on you or your client; `action` says what.\n- `submitted`: the directory has it and is reviewing it.\n- `live`: published; `live_url` points to it.\n- `not_accepted`: the directory declined it, could not take it, or took it down; `reason` says which.\n- `cancelled`: withdrawn before it reached the directory.\n\nThe usual path is `pending` → `in_progress` ⇄ `action_required` → `submitted` → `live`, and some listings go live without `submitted`. Rare corrections each send their own event: `live` → `not_accepted` (`removed`), `live` → `submitted`, and `not_accepted` or `cancelled` → `pending`, `in_progress`, `submitted` or `live`. The console and reports show the statuses as Pending, In progress, Needs you, Submitted, Live, Not accepted and Cancelled."
           },
           "reason": {
             "type": [
@@ -11056,7 +11058,7 @@
           "include_logins": {
             "x-released-in": 5,
             "type": "boolean",
-            "description": "`true` to add the directory logins and the password they share: a page in the PDF, a sheet in the XLSX. Such a report never appears on a share link's page, and only a key with full permissions downloads its file. Defaults to `false`."
+            "description": "`true` to add the directory logins, how each signs in and the password of those that use one: a page in the PDF, a sheet in the XLSX. Such a report never appears on a share link's page, and only a key with full permissions downloads its file. Defaults to `false`."
           }
         }
       },
@@ -11638,7 +11640,7 @@
       },
       "ProjectLogins": {
         "type": "object",
-        "description": "The accounts created for a project on directories that need one, and the password they share.",
+        "description": "The accounts created for a project on directories that need one, and the password of those that sign in with one.",
         "required": [
           "object",
           "livemode",
@@ -11666,11 +11668,11 @@
               "string",
               "null"
             ],
-            "description": "The password of every login below. Keep it unchanged while listings are in progress: each account signs in with it. `null` when the project has no login yet."
+            "description": "The password of every login below whose `sign_in` is `password`. Keep it unchanged while listings are in progress: those accounts sign in with it. `null` when the project has no login yet."
           },
           "logins": {
             "type": "array",
-            "description": "One login per listing whose directory needed an account, by directory name.",
+            "description": "One login per listing whose directory took the product with an email: an account, or for `sign_in` `none` the email alone. By directory name.",
             "items": {
               "$ref": "#/components/schemas/Login"
             }
@@ -11679,7 +11681,7 @@
       },
       "Login": {
         "type": "object",
-        "description": "The account created for the project at one listing's directory.",
+        "description": "The account created for the project at one listing's directory, or for `sign_in` `none` the email the directory took the listing with.",
         "required": [
           "object",
           "listing",
@@ -11708,7 +11710,7 @@
           "site_url": {
             "type": "string",
             "format": "uri",
-            "description": "The directory's site, where the account signs in."
+            "description": "The directory's site, where an account signs in."
           },
           "email": {
             "type": "string",
@@ -11719,11 +11721,21 @@
               "string",
               "null"
             ],
-            "description": "The account's username where the directory signs in with one. `null` where it signs in with the email."
+            "description": "The account's username where the directory signs in with one. `null` where the email is the login name."
+          },
+          "sign_in": {
+            "x-released-in": 5,
+            "type": "string",
+            "x-extensible-enum": [
+              "password",
+              "email",
+              "none"
+            ],
+            "description": "How your client signs in. `password`: with the email (or the username) and the project's password. `email`: the directory has no password for this account; asked on its sign-in page, it emails a link or a code to `email`, and when `emails_count` is not `null`, `GET /listings/{listing_id}/emails` lists it. `none`: the directory took the listing with the email and made no account, so there is nothing to sign in to. New values can appear."
           },
           "ready": {
             "type": "boolean",
-            "description": "`true` once the account exists. `false` while it is being set up: do not sign in yet."
+            "description": "`true` once the account exists. `false` while it is being set up: do not sign in yet. For `sign_in` `none`, `true` once the directory took the listing."
           },
           "emails_count": {
             "type": [
