@@ -20,7 +20,7 @@ export const limit = (max: number, fallback: number) =>
 export const directorySelection = z
   .union([
     z.literal('auto'),
-    z.object({ include: z.array(directoryId).min(1).max(110) }),
+    z.object({ include: z.array(directoryId).min(1).max(200) }),
     z.object({ exclude: z.array(directoryId).min(1) }),
   ])
   .describe('"auto" (best matches, highest DR first), {include: [ids]} exactly these, or {exclude: [ids]} auto without these');
