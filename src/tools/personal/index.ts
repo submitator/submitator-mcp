@@ -66,6 +66,9 @@ export function registerPersonalTools(server: McpServer, deps: PersonalDeps): vo
   const called = TOOLS.find((tool) => tool.name === deps.calledTool)?.name;
   if (called && !PERSONAL_TOOLS.some((tool) => tool.name === called)) {
     const names = PERSONAL_TOOLS.map((tool) => tool.name).join(', ');
-    server.registerTool(called, {}, () => refusal(`${called} works for agency accounts only. This is a personal account: ${names}.`));
+    const answer =
+      `${called} works for agency accounts only. This is a personal account: ${names}. ` +
+      'If the app lists other tools, it read them before this sign-in: refresh its tool list and start a new chat.';
+    server.registerTool(called, {}, () => refusal(answer));
   }
 }

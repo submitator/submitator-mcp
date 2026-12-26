@@ -128,15 +128,49 @@ describe('list_listings', () => {
     expect(all.listings[4]).toMatchObject({ status: 'rejected', note: 'Rejected by directory' });
   });
 
-  it('takes a status in any case, and answers an unknown one with the counts, which have the real ones', async () => {
-    const call = await person(personalBackend());
+  it('takes a status in any case, with underscores for spaces', async () => {
+    const call = await person(personalBackend((data) => (data.listings.listings[3].status = 'badge not installed')));
     expect(shown(await call('list_listings', { status: ' Confirmed ' }))).toEqual(['Amber Atlas', 'Coral Corner']);
     expect(shown(await call('list_listings', { status: 'rejected', q: 'ruby' }))).toEqual(['Ruby Row']);
-    expect(await call('list_listings', { status: 'live' })).toEqual({
+    expect(shown(await call('list_listings', { status: 'badge_not_installed' }))).toEqual(['Opal Office']);
+  });
+
+  it('takes a status exactly as the counts have it, underscores included', async () => {
+    const call = await person(
+      personalBackend((data) => {
+        data.listings.listings[3].status = 'on_hold';
+        data.listings.counts = { confirmed: 2, submitted: 1, on_hold: 1, rejected: 1 };
+      }),
+    );
+    expect(shown(await call('list_listings', { status: 'on_hold' }))).toEqual(['Opal Office']);
+    expect(await call('list_listings', { status: 'constructor' })).toMatchObject({ note: expect.stringContaining('is "constructor". There are: confirmed, submitted, on_hold, rejected.') });
+  });
+
+  // "Which of my listings are live?" is what people ask, and the agency's list
+  // has both words.
+  it('reads live as confirmed and not_accepted as rejected', async () => {
+    const call = await person(personalBackend());
+    const live = await call('list_listings', { status: 'live' });
+    expect(shown(live)).toEqual(['Amber Atlas', 'Coral Corner']);
+    expect(live).not.toHaveProperty('note');
+    expect(shown(await call('list_listings', { status: 'not_accepted' }))).toEqual(['Ruby Row']);
+  });
+
+  it('says which statuses there are when none of the listings has the one asked for', async () => {
+    const call = await person(personalBackend());
+    expect(await call('list_listings', { status: 'published' })).toEqual({
       project: ACME,
       counts: { confirmed: 2, submitted: 1, queued: 1, rejected: 1 },
       listings: [],
+      note: 'No listing of this project is "published". There are: confirmed, submitted, queued, rejected.',
     });
+    expect(await call('list_listings', { status: 'confirmed', q: 'nowhere' })).not.toHaveProperty('note');
+  });
+
+  it('says so when the project has no listings at all', async () => {
+    const call = await person(personalBackend((data) => Object.assign(data.listings, { counts: {}, listings: [] })));
+    expect(await call('list_listings', { status: 'live' })).toMatchObject({ listings: [], note: 'This project has no listings yet.' });
+    expect(await call('list_listings')).toMatchObject({ listings: [], note: 'This project has no listings yet.' });
   });
 
   it('passes a status this version has never heard of on as it is', async () => {

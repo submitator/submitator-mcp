@@ -214,7 +214,10 @@ describe.each<Protocol>(['2025', '2026'])('a personal session of a %s client', (
     for (const name of AGENCY_ONLY) {
       const result = await client.callTool({ name, arguments: { project_id: 'not-an-id' } });
       expect(result.isError, name).toBe(true);
-      expect(textOf(result)).toBe(`${name} works for agency accounts only. This is a personal account: ${NAMES.join(', ')}.`);
+      expect(textOf(result)).toBe(
+        `${name} works for agency accounts only. This is a personal account: ${NAMES.join(', ')}. ` +
+          'If the app lists other tools, it read them before this sign-in: refresh its tool list and start a new chat.',
+      );
     }
     expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(NAMES);
     expect(backend.calls).toHaveLength(0);

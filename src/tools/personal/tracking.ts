@@ -7,6 +7,15 @@ import type { ProjectListings } from './shapes.js';
 import { definePersonalTool } from './types.js';
 import { countsView, listingRow } from './views.js';
 
+// The words of the statuses are the site's. People ask what is live, and the
+// agency's list, which a client can still hold, has both of these.
+const SITE_WORDS = new Map([
+  ['live', 'confirmed'],
+  ['not accepted', 'rejected'],
+]);
+
+const words = (status: string) => status.trim().toLowerCase().replaceAll('_', ' ');
+
 export const listListings = definePersonalTool({
   name: 'list_listings',
   title: "List a project's listings",
@@ -26,15 +35,18 @@ export const listListings = definePersonalTool({
     const result = await api.request<ProjectListings>({ method: 'GET', path: `/projects/${args.project_id}/listings` });
     if (!result.ok) return failure(result.error);
     const { project, counts, listings } = result.data;
-    // An unknown status finds nothing, and the counts show the ones there are.
-    const status = args.status?.trim().toLowerCase();
+    const asked = words(args.status ?? '');
+    const status = SITE_WORDS.get(asked) ?? asked;
     const name = args.q?.toLowerCase();
-    const matching = listings.filter(
-      (listing) =>
-        (!status || listing.status.toLowerCase() === status) &&
-        (name === undefined || listing.directory.toLowerCase().includes(name)),
-    );
+    const ofStatus = listings.filter((listing) => !status || words(listing.status) === status);
+    const matching = ofStatus.filter((listing) => name === undefined || listing.directory.toLowerCase().includes(name));
     const { rows, next_offset } = pageOf(matching, args, listingRow);
-    return success({ project, counts: countsView(counts), listings: rows, next_offset });
+    // An empty page alone would read as "nothing is live".
+    const note = !listings.length
+      ? 'This project has no listings yet.'
+      : ofStatus.length
+        ? undefined
+        : `No listing of this project is "${status}". There are: ${Object.keys(countsView(counts)).join(', ')}.`;
+    return success({ project, counts: countsView(counts), listings: rows, next_offset, note });
   },
 });
