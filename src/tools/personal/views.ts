@@ -69,6 +69,7 @@ export function directoryRow(directory: Directory) {
     url: directory.url,
     dr: directory.domain_rating,
     monthly_organic_visits: organicVisits(directory.monthly_organic_visits),
+    topic: directory.topic,
     backlink: directory.backlink,
     backlink_condition: directory.backlink_condition,
     kind: directory.kind,
@@ -87,6 +88,7 @@ export function listingRow(listing: Listing) {
     dr: listing.domain_rating,
     status: listing.status,
     note: listing.note,
+    backlink: listing.backlink,
     live_url: listing.live_url,
     result_url: listing.result_url,
     proof_url: listing.proof_url,
@@ -98,6 +100,7 @@ export function listingRow(listing: Listing) {
 export function badgeView(badge: Badge) {
   return compact({
     status: badge.status,
+    note: badge.note,
     listings_rechecking: badge.listings_rechecking,
     listings_restarted: badge.listings_restarted,
     listings_waiting: badge.listings_waiting,

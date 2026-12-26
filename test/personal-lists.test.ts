@@ -56,6 +56,7 @@ describe('project_directories', () => {
       url: 'https://granite-guide.example',
       dr: 76,
       monthly_organic_visits: 8200,
+      topic: 'ai_tools',
       backlink: 'dofollow',
       backlink_condition: 'badge',
       state: 'locked',
@@ -74,6 +75,19 @@ describe('project_directories', () => {
     const counts = { suggested: 24, open: 5, locked: 4, listed: 5 };
     expect((await call('project_directories')).counts).toEqual(counts);
     expect((await call('project_directories', { states: ['listed'], q: 'amber', limit: 1 })).counts).toEqual(counts);
+  });
+
+  // A state without a number reads as a state left out.
+  it('counts a state that has no directory as 0', async () => {
+    const call = await person(personalBackend((data) => (data.directories.directories = data.directories.directories.filter((item: any) => item.state === 'open'))));
+    expect((await call('project_directories')).counts).toEqual({ suggested: 0, open: 5, locked: 0, listed: 0 });
+  });
+
+  // "Is Amber Atlas free for us?": an empty answer would read as "no such directory".
+  it('a name finds the listed ones too, unless the states are named', async () => {
+    const call = await person(personalBackend());
+    expect((await call('project_directories', { q: 'amber' })).directories).toMatchObject([{ name: 'Amber Atlas', state: 'listed' }]);
+    expect(names(await call('project_directories', { q: 'amber', states: ['suggested', 'open'] }))).toEqual([]);
   });
 
   it('finds a part of a name in any case, and answers an empty list when nothing fits', async () => {

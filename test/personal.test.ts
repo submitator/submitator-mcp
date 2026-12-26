@@ -136,6 +136,7 @@ describe.each<Protocol>(['2025', '2026'])('a personal session of a %s client', (
       url: 'https://alder-index.example',
       dr: 48,
       monthly_organic_visits: 6576,
+      topic: 'startups',
       backlink: 'nofollow',
       state: 'suggested',
     });
@@ -148,8 +149,8 @@ describe.each<Protocol>(['2025', '2026'])('a personal session of a %s client', (
       preview_code: expect.stringMatching(/^[0-9a-f]{8}$/),
       credits: { takes: 2, free: 46, left: 44 },
       directories: [
-        { id: idOf('Alder Index'), name: 'Alder Index', dr: 48 },
-        { id: idOf('Birch Index'), name: 'Birch Index', dr: 82 },
+        { id: idOf('Alder Index'), name: 'Alder Index', dr: 48, backlink: 'nofollow' },
+        { id: idOf('Birch Index'), name: 'Birch Index', dr: 82, backlink: 'nofollow' },
       ],
       next: `Show the user: 2 directories for Acme (https://acme.example), 2 of 46 free credits. If they agree, call add_directories with the same arguments, confirm_selected: 2 and preview_code: "${preview.preview_code}".`,
     });
@@ -178,6 +179,7 @@ describe.each<Protocol>(['2025', '2026'])('a personal session of a %s client', (
           directory_id: idOf('Amber Atlas'),
           dr: 67,
           status: 'confirmed',
+          backlink: 'dofollow',
           live_url: 'https://amber-atlas.example/p/acme',
           submitted_at: '2026-12-01T10:00:00Z',
           confirmed_at: '2026-12-03T08:00:00Z',
@@ -187,6 +189,7 @@ describe.each<Protocol>(['2025', '2026'])('a personal session of a %s client', (
           directory_id: idOf('Coral Corner'),
           dr: 59,
           status: 'confirmed',
+          backlink: 'nofollow',
           proof_url: 'https://files.example/coral-corner.png',
           submitted_at: '2026-12-02T10:00:00Z',
           confirmed_at: '2026-12-05T08:00:00Z',
@@ -204,6 +207,9 @@ describe.each<Protocol>(['2025', '2026'])('a personal session of a %s client', (
     expect(await call('verify_badge', acmeOnly)).toEqual({ badge: { status: 'verified', listings_rechecking: 2 } });
     // The next check, when one of the two directories has its own badge there.
     backend.data.verified = { badge: { status: 'verified', listings_restarted: 1, listings_waiting: 1 } };
+    expect(await call('verify_badge', acmeOnly)).toEqual(backend.data.verified);
+    // A site the API could not open: verified, and it says that nobody looked.
+    backend.data.verified = { badge: { status: 'verified', note: 'We could not open https://acme.example.' } };
     expect(await call('verify_badge', acmeOnly)).toEqual(backend.data.verified);
   });
 

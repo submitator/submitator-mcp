@@ -52,6 +52,7 @@ export interface Directory {
   url: string;
   domain_rating?: number;
   monthly_organic_visits?: number;
+  topic?: string;
   backlink?: string;
   backlink_condition?: string;
   kind?: string;
@@ -94,6 +95,7 @@ export interface Listing {
   domain_rating?: number;
   status: string;
   note?: string;
+  backlink?: string;
   live_url?: string;
   result_url?: string;
   proof_url?: string;
@@ -109,6 +111,7 @@ export interface ProjectListings {
 
 export interface Badge {
   status: string;
+  note?: string;
   // After a check, of the listings that had stopped for a badge: being checked
   // again now, sent out again by this call, and still stopped.
   listings_rechecking?: number;

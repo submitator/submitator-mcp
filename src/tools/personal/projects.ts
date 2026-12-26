@@ -24,7 +24,7 @@ export const getProject = definePersonalTool({
   name: 'get_project',
   title: 'Read a project',
   description:
-    'One project: status, credits, how many listings are in each status, what waits for the person (needs_from_you, with a link for each step), how many directories start a day (pace, absent when they all start at once), whether Submitator also adds directories on its own (auto_assign), the badge, and the link to its results page.',
+    'One project: status, credits, how many listings are in each status, what waits for the person (needs_from_you, with a link for each step), how many directories start a day (pace, absent without a daily limit), whether Submitator also adds directories on its own (auto_assign), the badge, and the link to its results page.',
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   input: z.object({ project_id: projectId }),
   async run(args, { api }) {

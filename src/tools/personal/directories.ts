@@ -13,11 +13,11 @@ export const projectDirectories = definePersonalTool({
   name: 'project_directories',
   title: "A project's directory choices",
   description:
-    "Every directory as seen by one project: suggested (the automatic pick, best first), open, locked (locks says why) or listed (already on the project). Shows suggested, open and locked by default; the counts cover all. A directory with waits_for_dr can be picked, holds its credit and goes out once the project's Domain Rating reaches min_project_dr.",
+    "Every directory as seen by one project: suggested (the automatic pick, best first), open, locked (locks says why) or listed (picked before, even if rejected since). Shows suggested, open and locked by default, and listed too with q; the counts cover all. With backlink_condition badge the link is dofollow only while that directory's badge is on the site. A directory with waits_for_dr can be picked, holds its credit and goes out once the project's Domain Rating reaches min_project_dr.",
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   input: z.object({
     project_id: projectId,
-    states: z.array(z.enum(STATES)).min(1).optional().describe('Which states to list; suggested, open and locked by default'),
+    states: z.array(z.enum(STATES)).min(1).optional().describe('Which states to list; suggested, open and locked by default, and listed too with q'),
     q: z.string().min(2).max(100).optional().describe('Part of the name'),
     min_dr: z.number().int().min(0).max(100).optional().describe('Lowest Domain Rating'),
     ...pageFields,
@@ -27,11 +27,13 @@ export const projectDirectories = definePersonalTool({
     if (!result.ok) return failure(result.error);
     const { project, domain_rating, credits, pick_limit, locks, directories } = result.data;
 
-    const counts: Record<string, number> = {};
+    // Every state has its number: one left out would read as unknown.
+    const counts: Record<string, number> = Object.fromEntries(STATES.map((state) => [state, 0]));
     for (const directory of directories) counts[directory.state] = (counts[directory.state] ?? 0) + 1;
 
-    const states = new Set<string>(args.states ?? ['suggested', 'open', 'locked']);
     const name = args.q?.toLowerCase();
+    // Asked for by name, a listed one is the answer too: "it is there already".
+    const states = new Set<string>(args.states ?? (name === undefined ? ['suggested', 'open', 'locked'] : STATES));
     const lowest = args.min_dr ?? 0;
     const matching = directories.filter(
       (directory) =>

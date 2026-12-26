@@ -113,11 +113,16 @@ describe('public texts', () => {
     // It submits, so it says so.
     expect(described('verify_badge')).toContain('go out again with the credit they already hold');
     expect(described('list_listings')).toContain('proof_url is what proves it, a screenshot or a page, where there is no link');
+    expect(described('list_listings')).toContain('submitted is sent and waits for the directory, which can take weeks');
+    expect(described('list_listings')).toContain('queued and pending go out by themselves, most within a week');
+    expect(described('project_directories')).toContain("With backlink_condition badge the link is dofollow only while that directory's badge is on the site");
+    // Taking the badge down later costs the links it earned.
+    expect(described('get_badge')).toContain('It has to stay there');
     const add = described('add_directories');
     expect(add).toContain('Refuses unless confirm_selected and preview_code are the ones preview_launch returned for the same arguments');
     expect(add).toContain("takes one credit of the project's plan (a rejected one gives it back)");
     expect(add).toContain('a submission cannot be withdrawn');
-    expect(add).toContain("waiting count in the answer covers the project's whole queue");
+    expect(add).toContain("waiting is the rest of the project's queue");
     expect(add).toContain('A client on MCP protocol 2026-07-28 that supports elicitation also gets a question to confirm');
     expect(add).toContain('a client on an earlier protocol version is not asked');
     for (const fact of [
@@ -126,6 +131,8 @@ describe('public texts', () => {
       'a rejected one gives it back',
       'has no credits to count',
       'suggested (the automatic pick, best first), open, locked (with why)',
+      'listed (picked before, even if rejected since)',
+      'a RERUN button, which needs a free credit',
       'free dry run',
       'refuses unless confirm_selected and preview_code match it',
       'a submission cannot be withdrawn',

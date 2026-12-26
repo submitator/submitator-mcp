@@ -37,7 +37,7 @@ type Plan =
   | { kind: 'blocked'; project: ProjectDetails; alreadyListed: number; why: string }
   | { kind: 'nothing_new'; project: ProjectDetails; alreadyListed: number; why: string; credits: Credits }
   // fresh: the directories that are not on the project yet, in the list's order.
-  | { kind: 'ready'; project: ProjectDetails; alreadyListed: number; fresh: Directory[]; credits: Credits; code: string };
+  | { kind: 'ready'; project: ProjectDetails; alreadyListed: number; fresh: Directory[]; credits: Credits; code: string; short: string };
 
 // Worked out from a list read now: for preview_launch to show, and again for
 // add_directories to hold the call against.
@@ -53,6 +53,7 @@ async function plan(api: ApiClient, request: { project_id: string; directories: 
   const project = details.data.project;
   const { credits, locks } = choices.data;
   const { rows, unknown } = select(choices.data, request.directories);
+  const open = choices.data.directories.filter((row) => row.state === 'open').length;
   const fresh = rows.filter((row) => row.state === 'suggested' || row.state === 'open');
   const listed = rows.filter((row) => row.state === 'listed');
   const locked = rows.filter((row) => !fresh.includes(row) && !listed.includes(row));
@@ -68,12 +69,13 @@ async function plan(api: ApiClient, request: { project_id: string; directories: 
     const why = step(project, 'choose_plan') ?? step(project, 'activate_plan') ?? `This project has no active plan. Plans are on ${APP_URL}.`;
     return { kind: 'blocked', ...about, why };
   }
-  if (fresh.length === 0) return { kind: 'nothing_new', ...about, credits, why: whyNothingNew(request.directories, credits) };
+  if (fresh.length === 0) return { kind: 'nothing_new', ...about, credits, why: whyNothingNew(request.directories, credits, open) };
   if (!credits.unlimited && fresh.length > credits.free) {
-    const why = `This takes ${count(fresh.length, 'credit', 'credits')}, and the project has ${credits.free} free. More credits are on ${APP_URL}.`;
+    const why = `This takes ${count(fresh.length, 'credit', 'credits')}, and the project has ${credits.free} free. More credits are on ${APP_URL}/backlinks.`;
     return { kind: 'blocked', ...about, why };
   }
-  return { kind: 'ready', ...about, credits, fresh, code: previewCode(request.project_id, credits, fresh) };
+  const short = shortNote(request.directories, rows.length, choices.data.pick_limit, open);
+  return { kind: 'ready', ...about, credits, fresh, code: previewCode(request.project_id, credits, fresh), short };
 }
 
 // The rows a request names, and the ids the list does not have.
@@ -108,12 +110,22 @@ function whyLocked(locked: Directory[], locks: Record<string, string>): string {
   return [...names].map(([why, those]) => `${those.join(', ')}: ${why}`).join('\n');
 }
 
-function whyNothingNew(selection: Selection, credits: Credits): string {
-  if (selection !== 'auto' && 'include' in selection) return 'Every directory in this request is already on the project.';
+function whyNothingNew(selection: Selection, credits: Credits, open: number): string {
+  if (selection !== 'auto' && 'include' in selection) return 'Every directory in this request was picked before: list_listings has each one with its status. A rejected one can go out again only with RERUN on the results page.';
   if (!credits.unlimited && credits.free === 0) {
-    return `The project has no free credits left: of ${credits.total}, ${credits.used} are used and ${credits.held} held by directories already picked. More credits are on ${APP_URL}.`;
+    return `The project has no free credits left: of ${credits.total}, ${credits.used} are used and ${credits.held} held by directories already picked. More credits are on ${APP_URL}/backlinks.`;
   }
-  return 'No suggested directory is left for this project. project_directories has the open and locked ones.';
+  return `No directory is suggested for this project now, and ${count(open, 'is', 'are')} open. project_directories has the open and locked ones, and include takes the ids of open ones.`;
+}
+
+// Fewer than asked for can be suggested: a directory that is open and not among
+// the best is still there to name. "auto" says so only where that would help.
+function shortNote(selection: Selection, found: number, most: number, open: number): string {
+  if (selection !== 'auto' && 'include' in selection) return '';
+  const asked = selection === 'auto' ? most : Math.min(selection.best, most);
+  if (found >= asked || (selection === 'auto' && open === 0)) return '';
+  const others = open > 0 ? ` ${count(open, 'more is', 'more are')} open: project_directories has them, and include takes their ids.` : '';
+  return ` Only ${count(found, 'is', 'are')} suggested now.${others}`;
 }
 
 // What waits for the person, in the site's own words, with the link.
@@ -128,10 +140,26 @@ function count(many: number, one: string, more: string): string {
 
 const waitForDr = (fresh: Directory[]) => fresh.filter((row) => row.waits_for_dr).length;
 
-// Said before the person agrees: such a pick can hold its credit for months.
-function laterNote(fresh: Directory[]): string {
+// Said before the person agrees: what these picks wait for, sometimes for months,
+// and what they lose, which nobody can change once they are sent.
+function beforeNote(project: ProjectDetails, fresh: Directory[]): string {
   const later = waitForDr(fresh);
-  return later > 0 ? ` ${later} would go out later, once the project's Domain Rating is high enough.` : '';
+  return [
+    step(project, 'resume'),
+    step(project, 'add_images'),
+    later > 0 && `${later} would go out later, once the project's Domain Rating is high enough.`,
+    project.badge !== 'verified' && nofollowNote(fresh.filter((row) => row.backlink_condition === 'badge').length),
+  ]
+    .filter(Boolean)
+    .map((line) => ` ${line}`)
+    .join('');
+}
+
+// The picker's own warning on the site.
+function nofollowNote(many: number): string {
+  if (many === 0) return '';
+  const [link, their, they] = many === 1 ? ['links', 'its', 'it goes'] : ['link', 'their', 'they go'];
+  return `${many} of them ${link} dofollow only while ${their} badge is on the site. The badge isn't verified yet, so ${they} out nofollow.`;
 }
 
 // How many directories a preview names; the rest is counted.
@@ -151,7 +179,7 @@ export const previewLaunch = definePersonalTool({
     const already_listed = outcome.alreadyListed || undefined;
     if (outcome.kind !== 'ready') return success({ project, blocked: outcome.why, already_listed });
 
-    const { credits, fresh, code } = outcome;
+    const { credits, fresh, code, short } = outcome;
     const selected = fresh.length;
     const cost = credits.unlimited ? 'no credits counted (All Directories)' : `${selected} of ${credits.free} free credits`;
     return success({
@@ -161,9 +189,9 @@ export const previewLaunch = definePersonalTool({
       credits: credits.unlimited ? { unlimited: true } : { takes: selected, free: credits.free, left: credits.free - selected },
       already_listed,
       waits_for_dr: waitForDr(fresh) || undefined,
-      directories: fresh.slice(0, SHOWN).map((row) => compact({ id: row.id, name: row.name, dr: row.domain_rating })),
+      directories: fresh.slice(0, SHOWN).map((row) => compact({ id: row.id, name: row.name, dr: row.domain_rating, backlink: row.backlink, backlink_condition: row.backlink_condition })),
       more: selected > SHOWN ? selected - SHOWN : undefined,
-      next: `Show the user: ${count(selected, 'directory', 'directories')} for ${project.name} (${project.url}), ${cost}.${laterNote(fresh)} If they agree, call add_directories with the same arguments, confirm_selected: ${selected} and preview_code: "${code}".`,
+      next: `Show the user: ${count(selected, 'directory', 'directories')} for ${project.name} (${project.url}), ${cost}.${short}${beforeNote(outcome.project, fresh)} If they agree, call add_directories with the same arguments, confirm_selected: ${selected} and preview_code: "${code}".`,
     });
   },
 });
@@ -175,7 +203,7 @@ export const addDirectories = definePersonalTool({
   name: 'add_directories',
   title: 'Submit to directories',
   description:
-    "Submits a project to web directories. Each new directory takes one credit of the project's plan (a rejected one gives it back), and a submission cannot be withdrawn. Refuses unless confirm_selected and preview_code are the ones preview_launch returned for the same arguments. The waiting count in the answer covers the project's whole queue. A client on MCP protocol 2026-07-28 that supports elicitation also gets a question to confirm, and the answer does not pass through the model. This remote server keeps no session, so a client on an earlier protocol version is not asked.",
+    "Submits a project to web directories. Each new directory takes one credit of the project's plan (a rejected one gives it back), and a submission cannot be withdrawn. Refuses unless confirm_selected and preview_code are the ones preview_launch returned for the same arguments. In the answer, started ones are queued or pending in list_listings until they are sent, and waiting is the rest of the project's queue. A client on MCP protocol 2026-07-28 that supports elicitation also gets a question to confirm, and the answer does not pass through the model. This remote server keeps no session, so a client on an earlier protocol version is not asked.",
   // It submits to third-party directories and spends credits, and no call takes
   // a submission back. The same arguments again submit nothing more.
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
@@ -211,7 +239,7 @@ export const addDirectories = definePersonalTool({
       : `This takes ${fresh.length} of your ${credits.free} free credits.`;
     const consent = await confirm(
       `add_${args.project_id}_${code}`,
-      `Submit ${project.name} (${project.url}) to ${count(fresh.length, 'directory', 'directories')}? ${cost}${laterNote(fresh)}`,
+      `Submit ${project.name} (${project.url}) to ${count(fresh.length, 'directory', 'directories')}? ${cost}${beforeNote(outcome.project, fresh)}`,
     );
     if (consent.kind === 'ask') return consent.result;
     if (consent.kind === 'declined') return declined();

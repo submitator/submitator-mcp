@@ -76,9 +76,60 @@ describe('preview_launch', () => {
     });
     expect(answer).toMatchObject({ would_submit: 2, already_listed: 2, credits: { takes: 2, free: 46, left: 44 } });
     expect(answer.directories).toEqual([
-      { id: idOf('Birch Index'), name: 'Birch Index', dr: 82 },
-      { id: idOf('Clover Club'), name: 'Clover Club', dr: 33 },
+      { id: idOf('Birch Index'), name: 'Birch Index', dr: 82, backlink: 'nofollow' },
+      { id: idOf('Clover Club'), name: 'Clover Club', dr: 33, backlink: 'nofollow' },
     ]);
+  });
+
+  // The site's own dialog says all of these before a pick (pickerBadgeWarning).
+  describe('says before the person agrees', () => {
+    const conditional = (...names: string[]) => (data: any) => {
+      for (const name of names) Object.assign(row(data, name), { backlink: 'dofollow', backlink_condition: 'badge' });
+    };
+    const nextOf = async (directories: Directories, change: (data: any) => void) => (await (await person(personalBackend(change))).preview(directories)).next;
+
+    it('that a link will be nofollow, while the badge is not verified', async () => {
+      const three = conditional('Birch Index', 'Cedar Index', 'Kapok Index');
+      expect(await nextOf({ best: 10 }, three)).toContain(
+        "10 of 46 free credits. 2 of them link dofollow only while their badge is on the site. The badge isn't verified yet, so they go out nofollow. If they agree,",
+      );
+      expect(await nextOf({ include: [idOf('Birch Index')] }, three)).toContain(
+        "1 of 46 free credits. 1 of them links dofollow only while its badge is on the site. The badge isn't verified yet, so it goes out nofollow. If they agree,",
+      );
+      const verified = (data: any) => {
+        three(data);
+        data.project.project.badge = 'verified';
+      };
+      expect(await nextOf({ best: 10 }, verified)).not.toContain('nofollow');
+      expect(await nextOf({ include: [idOf('Alder Index')] }, three)).not.toContain('nofollow');
+    });
+
+    it('that nothing starts while the project is paused or lacks its images', async () => {
+      const waits = (data: any) => {
+        data.project.project.needs_from_you.push(
+          { code: 'add_images', message: 'Add a logo: submissions wait for it.', url: `${APP}/edit` },
+          { code: 'resume', message: 'Submissions are paused: nothing starts until you resume them.', url: `${APP}/settings#actions` },
+        );
+      };
+      expect(await nextOf({ best: 1 }, waits)).toContain(
+        `1 of 46 free credits. Submissions are paused: nothing starts until you resume them. ${APP}/settings#actions Add a logo: submissions wait for it. ${APP}/edit If they agree,`,
+      );
+    });
+
+    it('that fewer are suggested than they asked for, and where the others are', async () => {
+      const others = ' Only 24 are suggested now. 5 more are open: project_directories has them, and include takes their ids. If they agree,';
+      expect(await nextOf({ best: 40 }, () => {})).toContain(others);
+      // "auto" can read as "all my credits", and here 22 of them stay free.
+      expect(await nextOf('auto', () => {})).toContain(others);
+      const noneOpen = (data: any) => {
+        for (const item of data.directories.directories) if (item.state === 'open') item.state = 'listed';
+      };
+      expect(await nextOf({ best: 40 }, noneOpen)).toContain('24 of 46 free credits. Only 24 are suggested now. If they agree,');
+      expect(await nextOf('auto', noneOpen)).toContain('24 of 46 free credits. If they agree,');
+      // As many as asked for, or as the credits allow.
+      expect(await nextOf({ best: 24 }, () => {})).not.toContain('Only');
+      expect(await nextOf({ best: 40 }, (data) => (data.directories.pick_limit = 24))).not.toContain('Only');
+    });
   });
 
   it('says how many wait for a higher Domain Rating, to the user too', async () => {
@@ -175,25 +226,25 @@ describe('preview_launch', () => {
 
     it('when there is nothing new', async () => {
       const listed = await blocked({ include: [idOf('Amber Atlas'), idOf('Ruby Row')] });
-      expect(listed).toMatchObject({ blocked: 'Every directory in this request is already on the project.', already_listed: 2 });
+      expect(listed).toMatchObject({ blocked: 'Every directory in this request was picked before: list_listings has each one with its status. A rejected one can go out again only with RERUN on the results page.', already_listed: 2 });
 
       const none = (data: any) => {
         for (const item of data.directories.directories) if (item.state === 'suggested') item.state = 'open';
       };
-      expect((await blocked('auto', none)).blocked).toBe('No suggested directory is left for this project. project_directories has the open and locked ones.');
+      expect((await blocked('auto', none)).blocked).toBe('No directory is suggested for this project now, and 29 are open. project_directories has the open and locked ones, and include takes the ids of open ones.');
       const spent = (data: any) => {
         none(data);
         data.directories.credits = { total: 50, used: 30, held: 20, free: 0 };
         data.directories.pick_limit = 0;
       };
       expect((await blocked({ best: 10 }, spent)).blocked).toBe(
-        'The project has no free credits left: of 50, 30 are used and 20 held by directories already picked. More credits are on https://app.submitator.com.',
+        'The project has no free credits left: of 50, 30 are used and 20 held by directories already picked. More credits are on https://app.submitator.com/backlinks.',
       );
     });
 
     it('by more directories than free credits, with both numbers', async () => {
       const answer = await blocked({ include: BEST.slice(0, 5) }, (data) => (data.directories.credits.free = 3));
-      expect(answer.blocked).toBe('This takes 5 credits, and the project has 3 free. More credits are on https://app.submitator.com.');
+      expect(answer.blocked).toBe('This takes 5 credits, and the project has 3 free. More credits are on https://app.submitator.com/backlinks.');
     });
   });
 
@@ -334,7 +385,7 @@ describe('add_directories', () => {
       added: 0,
       already_listed: 3,
       credits: { total: 50, used: 3, held: 4, free: 43 },
-      note: 'Every directory in this request is already on the project. Nothing was sent.',
+      note: 'Every directory in this request was picked before: list_listings has each one with its status. A rejected one can go out again only with RERUN on the results page. Nothing was sent.',
     });
     expect(backend.posted).toHaveLength(1);
   });
@@ -364,7 +415,7 @@ describe('add_directories', () => {
     const again = await add('auto', agreed);
     expect(again.isError).toBeFalsy();
     const spent =
-      'The project has no free credits left: of 50, 3 are used and 47 held by directories already picked. More credits are on https://app.submitator.com. Nothing was sent.';
+      'The project has no free credits left: of 50, 3 are used and 47 held by directories already picked. More credits are on https://app.submitator.com/backlinks. Nothing was sent.';
     expect(again.structuredContent).toMatchObject({
       added: 0,
       note: `${spent} An earlier call may have gone through: list_listings shows what is on the project.`,
@@ -487,13 +538,20 @@ describe('the question before a submission', () => {
     expect(questions).toEqual([]);
   });
 
-  it('says so when no credits are counted, and when some go out later', async () => {
-    const backend = personalBackend((data) => (data.directories.credits = { unlimited: true, used: 140, held: 60 }));
+  it('says so when no credits are counted, when some go out later, and when a link will be nofollow', async () => {
+    const backend = personalBackend((data) => {
+      data.directories.credits = { unlimited: true, used: 140, held: 60 };
+      row(data, 'Dogwood Index').backlink_condition = 'badge';
+    });
     const { preview, add, questions } = await person(backend, { say: 'yes' });
-    for (const request of [{ include: [idOf('Birch Index')] }, { include: [idOf('Lichen List'), idOf('Cedar Index')] }]) await add(request, await preview(request));
+    for (const names of [['Birch Index'], ['Lichen List', 'Cedar Index'], ['Dogwood Index']]) {
+      const request = { include: names.map(idOf) };
+      await add(request, await preview(request));
+    }
     expect(questions).toEqual([
       'Submit Acme (https://acme.example) to 1 directory? This project is on All Directories, so no credits are counted.',
       "Submit Acme (https://acme.example) to 2 directories? This project is on All Directories, so no credits are counted. 1 would go out later, once the project's Domain Rating is high enough.",
+      "Submit Acme (https://acme.example) to 1 directory? This project is on All Directories, so no credits are counted. 1 of them links dofollow only while its badge is on the site. The badge isn't verified yet, so it goes out nofollow.",
     ]);
   });
 
