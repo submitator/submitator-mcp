@@ -13,7 +13,7 @@ export const projectDirectories = definePersonalTool({
   name: 'project_directories',
   title: "A project's directory choices",
   description:
-    "Every directory as seen by one project: suggested (the automatic pick, best first), open, locked (locks says why) or listed (picked before, even if rejected since). Shows suggested, open and locked by default, and listed too with q; the counts cover all. With backlink_condition badge the link is dofollow only while that directory's badge is on the site. A directory with waits_for_dr can be picked, holds its credit and goes out once the project's Domain Rating reaches min_project_dr.",
+    "Every directory as seen by one project: suggested (the automatic pick, best first), open, locked (locks says why) or listed (picked before, even if rejected since, or marked as already submitted). Shows suggested, open and locked by default, and listed too with q; the counts cover all. With backlink_condition badge the link is dofollow only while that directory's badge is on the site. A directory with waits_for_dr can be picked, holds its credit and goes out once the project's Domain Rating reaches min_project_dr.",
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   input: z.object({
     project_id: projectId,

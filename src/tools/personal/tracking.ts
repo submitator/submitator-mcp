@@ -20,7 +20,7 @@ export const listListings = definePersonalTool({
   name: 'list_listings',
   title: "List a project's listings",
   description:
-    "A project's listings, one per directory, highest Domain Rating first, with the site's own status words: confirmed is live and checked; submitted is sent and waits for the directory, which can take weeks; queued and pending go out by themselves, most within a week. backlink is dofollow or nofollow, absent when not known. live_url is the checked link of a confirmed listing; result_url is where a submitted one ended, not a checked listing; proof_url is what proves it, a screenshot or a page, where there is no link. The counts cover every status.",
+    "A project's listings, one per directory, highest Domain Rating first, with the site's own status words: confirmed is live and checked; submitted is sent and waits for the directory, which can take weeks; queued and pending go out by themselves, most within a week, later with a daily limit (pace in get_project). backlink is dofollow or nofollow, absent while not known. live_url is the checked link of a confirmed listing; result_url is where a submitted one ended, not a checked listing; proof_url is what proves it, a screenshot or a page, where there is no link. The counts cover every status.",
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   // Strict, as in launch.ts: in the agency's list this tool also takes
   // directory and listing_id, for one listing. Dropped in silence, they would

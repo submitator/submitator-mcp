@@ -114,7 +114,7 @@ describe('public texts', () => {
     expect(described('verify_badge')).toContain('go out again with the credit they already hold');
     expect(described('list_listings')).toContain('proof_url is what proves it, a screenshot or a page, where there is no link');
     expect(described('list_listings')).toContain('submitted is sent and waits for the directory, which can take weeks');
-    expect(described('list_listings')).toContain('queued and pending go out by themselves, most within a week');
+    expect(described('list_listings')).toContain('queued and pending go out by themselves, most within a week, later with a daily limit (pace in get_project)');
     expect(described('project_directories')).toContain("With backlink_condition badge the link is dofollow only while that directory's badge is on the site");
     // Taking the badge down later costs the links it earned.
     expect(described('get_badge')).toContain('It has to stay there');
@@ -131,7 +131,7 @@ describe('public texts', () => {
       'a rejected one gives it back',
       'has no credits to count',
       'suggested (the automatic pick, best first), open, locked (with why)',
-      'listed (picked before, even if rejected since)',
+      'listed (picked before, even if rejected since, or marked as already submitted)',
       'a RERUN button, which needs a free credit',
       'free dry run',
       'refuses unless confirm_selected and preview_code match it',

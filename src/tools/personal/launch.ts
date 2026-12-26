@@ -111,7 +111,7 @@ function whyLocked(locked: Directory[], locks: Record<string, string>): string {
 }
 
 function whyNothingNew(selection: Selection, credits: Credits, open: number): string {
-  if (selection !== 'auto' && 'include' in selection) return 'Every directory in this request was picked before: list_listings has each one with its status. A rejected one can go out again only with RERUN on the results page.';
+  if (selection !== 'auto' && 'include' in selection) return 'Every directory in this request is taken: picked before, or marked in the project as already submitted. list_listings has the picked ones with their status. A rejected one can go out again only with RERUN on the results page.';
   if (!credits.unlimited && credits.free === 0) {
     return `The project has no free credits left: of ${credits.total}, ${credits.used} are used and ${credits.held} held by directories already picked. More credits are on ${APP_URL}/backlinks.`;
   }

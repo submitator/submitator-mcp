@@ -226,7 +226,7 @@ describe('preview_launch', () => {
 
     it('when there is nothing new', async () => {
       const listed = await blocked({ include: [idOf('Amber Atlas'), idOf('Ruby Row')] });
-      expect(listed).toMatchObject({ blocked: 'Every directory in this request was picked before: list_listings has each one with its status. A rejected one can go out again only with RERUN on the results page.', already_listed: 2 });
+      expect(listed).toMatchObject({ blocked: 'Every directory in this request is taken: picked before, or marked in the project as already submitted. list_listings has the picked ones with their status. A rejected one can go out again only with RERUN on the results page.', already_listed: 2 });
 
       const none = (data: any) => {
         for (const item of data.directories.directories) if (item.state === 'suggested') item.state = 'open';
@@ -385,7 +385,7 @@ describe('add_directories', () => {
       added: 0,
       already_listed: 3,
       credits: { total: 50, used: 3, held: 4, free: 43 },
-      note: 'Every directory in this request was picked before: list_listings has each one with its status. A rejected one can go out again only with RERUN on the results page. Nothing was sent.',
+      note: 'Every directory in this request is taken: picked before, or marked in the project as already submitted. list_listings has the picked ones with their status. A rejected one can go out again only with RERUN on the results page. Nothing was sent.',
     });
     expect(backend.posted).toHaveLength(1);
   });
