@@ -1,7 +1,7 @@
 // Refreshes openapi/v1.json from the public contract and regenerates
 // src/v1.d.ts from it. The contract needs no key. Run it whenever /v1
 // ships a new release, then map each new operation to a tool or to
-// EXCLUDED in src/tools/catalog.ts (test/contract.test.ts fails until then).
+// EXCLUDED in src/tools/index.ts (test/contract.test.ts fails until then).
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

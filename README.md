@@ -17,7 +17,8 @@ installed on your site. You sign in with your Submitator account: there is nothi
 copy.
 
 - **claude.ai**: [open the connector dialog](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Submitator&connectorUrl=https%3A%2F%2Fmcp.submitator.com%2Fmcp)
-  with the name and the URL filled in.
+  with the name and the URL filled in. The connector then works in Claude Desktop and the Claude phone
+  apps too.
 - **Claude Code**: add the server, then type `/mcp`, pick **submitator** and press **Authenticate**.
 
   ```sh
@@ -62,6 +63,9 @@ go live. The badge, the report and the client page carry your agency's brand. Th
   - A `sbm_live_` key comes with your first purchase. Each `launch_project` spends one launch.
 
 ### Install
+
+The package, and every config below that holds a key, is for agencies. For your own products
+[sign in](#your-own-products) instead.
 
 The package runs on your machine with `npx` (Node.js 20 or newer). Keep the key in your user-level
 config, never in a file that lives in a repository.
@@ -113,19 +117,20 @@ if you want to upload local images.
 
 ### Remote server
 
-The remote server at `https://mcp.submitator.com/mcp` needs no install. There are two ways in:
-claude.ai and ChatGPT sign in to Submitator, and other clients send an agency key in a header.
+The remote server at `https://mcp.submitator.com/mcp` needs no install. There are two ways in: sign in to
+Submitator, or send an agency key in a header.
 
 #### claude.ai: sign in
 
 1. In claude.ai, open **Customize > Connectors**, press **+ Add**, then **Add custom connector**.
-2. Enter the name `Submitator` and the URL `https://mcp.submitator.com/mcp`, then press **Continue**.
-   Check the settings it found and press **Continue** again.
-3. Under **Authentication** pick **Sign in now**, keep **Use Claude's published identity (Recommended)**
-   as the OAuth client, leave **Request headers** empty and press **Add**.
-4. Submitator's sign-in opens: log in to the agency console. The consent page names the client and its
-   host (Claude, claude.ai). Pick **Test** or **Live** and **Full** or **Read only**, then press
-   **Allow Claude**.
+2. Enter the name `Submitator` and the URL `https://mcp.submitator.com/mcp`, then press **Continue**, and
+   once more if the dialog asks.
+3. Under **Authentication** pick **Sign in now**, or **OAuth** if your dialog calls it that. As the OAuth
+   client keep **Use Claude's published identity (Recommended)**, or **Claude's OAuth client (CIMD)**. Add
+   no request headers and press **Add**.
+4. Submitator's sign-in opens: log in to the agency console. If you also have a plan of your own, pick
+   your agency first. The consent page names the client and its host (Claude, claude.ai). Pick **Test** or
+   **Live** and **Full** or **Read only**, then press **Allow Claude**.
 5. In a chat, open **+**, then **Connectors**, and switch Submitator on.
 
 [This link](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Submitator&connectorUrl=https%3A%2F%2Fmcp.submitator.com%2Fmcp)
@@ -142,7 +147,7 @@ Connectors**, and each of them signs in.
 #### ChatGPT: sign in
 
 1. In ChatGPT on the web, open **Plugins** ([chatgpt.com/plugins](https://chatgpt.com/plugins)), press
-   the plus button, then **Add custom MCP server**.
+   the plus button, then **Add custom MCP server**. Not every ChatGPT account has it.
 2. Enter the name `Submitator` and, under **Connection**, the **Server URL**
    `https://mcp.submitator.com/mcp`.
 3. For authentication pick **OAuth** with a Client ID Metadata Document (CIMD), and enter no client ID
@@ -151,10 +156,10 @@ Connectors**, and each of them signs in.
 4. Review the risk warning, select **I understand and want to continue**, then **Create as a plugin**.
 5. Install the plugin, then in a chat type `@` and pick it.
 
-When ChatGPT sends you to Submitator's sign-in, log in to the agency console, pick **Test** or **Live**
-and **Full** or **Read only** on the consent page, and allow ChatGPT. As with claude.ai, the sign-in
-creates a key whose label starts with `MCP:` on the console's **Developers** page (revoke it there to
-disconnect), and a new agency gets Test only.
+When ChatGPT sends you to Submitator's sign-in, log in to the agency console (pick your agency first if you
+also have a plan of your own), pick **Test** or **Live** and **Full** or **Read only** on the consent page,
+and allow ChatGPT. As with claude.ai, the sign-in creates a key whose label starts with `MCP:` on the
+console's **Developers** page (revoke it there to disconnect), and a new agency gets Test only.
 
 [OpenAI's documentation](https://developers.openai.com/api/docs/guides/custom-mcp-server) says ChatGPT
 asks for confirmation before write actions by default and treats a tool without `readOnlyHint` as a
@@ -249,7 +254,7 @@ your client that does not name Submitator.
 - A read-only key fits an assistant that only checks status: projects, listings, events and existing
   reports. Building a report or a client page link needs a key with full permissions.
 - Logins and their passwords are not exposed through this server. Read them in the agency console.
-- Every call shows up in **Developers, Request log** with a request id that starts with `mcp-`.
+- Every call to the API shows up in **Developers, Request log** with a request id that starts with `mcp-`.
   Revoke a key there at any time.
 
 ## Security

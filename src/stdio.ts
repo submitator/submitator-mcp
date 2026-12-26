@@ -23,7 +23,7 @@ const key = parseKey(process.env.SUBMITATOR_API_KEY);
 if (!key.ok) {
   console.error(
     key.reason === 'missing'
-      ? 'submitator-mcp: SUBMITATOR_API_KEY is not set; every tool will answer with the setup steps.'
+      ? 'submitator-mcp: SUBMITATOR_API_KEY is not set, so every tool will answer with the setup steps. This package is for agencies: for your own products, add https://mcp.submitator.com/mcp to your client and sign in, no key needed.'
       : 'submitator-mcp: SUBMITATOR_API_KEY does not look like an agency key (sbm_live_ or sbm_test_).',
   );
 }
