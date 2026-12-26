@@ -77,7 +77,7 @@ export function createRemoteHandler(options: RemoteOptions): (request: Request) 
     }
     if (Array.isArray(parsedBody)) return plain(400, 'Batched JSON-RPC messages are not accepted: send one message per request.');
 
-    const gate = options.oauth ? oauthGate(request.headers, parsedBody, options.oauth, now()) : { kind: 'key' as const };
+    const gate = options.oauth ? oauthGate(request.headers, options.oauth, now()) : { kind: 'key' as const };
     if (gate.kind === 'challenge') return unauthorized(gate.reason);
     if (gate.kind === 'key') return handler.fetch(new Request(request, { body: body.text }), { parsedBody });
 
@@ -122,22 +122,22 @@ type Gate =
   | { kind: 'challenge'; reason?: 'invalid' | 'expired' };
 
 // An agency key keeps the key path, and so does any X-API-Key: a gateway
-// keeps Authorization for its own credential. A Bearer value that is not a
-// key must be one of our access tokens. With no credential at all, listing
-// still works (registries and clients probe it) and a tool call asks the
-// client to sign in: an HTTP 401 with WWW-Authenticate, which is what starts
-// sign-in.
-function oauthGate(headers: Headers, body: unknown, ring: AccessKeyRing, nowSeconds: number): Gate {
+// keeps Authorization for its own credential. So does a value that starts as a
+// key and is not a whole one: the tool's answer says what is wrong with it. Any
+// other Bearer value must be one of our access tokens. Everybody else is asked
+// to sign in, on every request, opening and listing included: an HTTP 401 with
+// WWW-Authenticate, which is what starts sign-in. The tools depend on who signs
+// in, and clients keep a list they once read: read before the sign-in, it would
+// show a person the agency's tools for hours.
+function oauthGate(headers: Headers, ring: AccessKeyRing, nowSeconds: number): Gate {
   if (keyFromHeaders(headers).ok || headers.get('x-api-key')) return { kind: 'key' };
   const authorization = headers.get('authorization')?.trim() ?? '';
-  const bearer = /^bearer\s+(\S+)$/i.exec(authorization)?.[1];
-  if (bearer && !bearer.startsWith('sbm_')) {
-    const check = readAccessToken(bearer, ring, nowSeconds);
-    if (!check.ok) return { kind: 'challenge', reason: check.reason };
-    return check.kind === 'personal' ? { kind: 'personal', secret: check.secret } : { kind: 'token', key: check.key.key };
-  }
-  if (!authorization && !headers.get('x-api-key') && isToolCall(body)) return { kind: 'challenge' };
-  return { kind: 'key' };
+  const bearer = /^bearer\s+(.+)$/i.exec(authorization)?.[1];
+  if ((bearer ?? authorization).startsWith('sbm_')) return { kind: 'key' };
+  if (!bearer || /\s/.test(bearer)) return { kind: 'challenge' };
+  const check = readAccessToken(bearer, ring, nowSeconds);
+  if (!check.ok) return { kind: 'challenge', reason: check.reason };
+  return check.kind === 'personal' ? { kind: 'personal', secret: check.secret } : { kind: 'token', key: check.key.key };
 }
 
 function isToolCall(body: unknown): boolean {

@@ -1,9 +1,9 @@
 // The agency server's surface, frozen: everything a client reads before it
-// calls a tool, on each transport and protocol version, with no key, a live
-// key, a test key and an access token that carries one. Registries and
-// directories hold these texts, so a change to them is a decision of its own
-// and never a side effect. After such a decision, write the fixture again and
-// read its diff:
+// calls a tool, on each transport and protocol version, with a live key, a test
+// key and an access token that carries one, and on stdio with no key too: the
+// remote server lists nothing before a sign-in. Registries and directories hold
+// these texts, so a change to them is a decision of its own and never a side
+// effect. After such a decision, write the fixture again and read its diff:
 //
 //   FREEZE_AGENCY_SURFACE=1 npx vitest run test/agency-surface.test.ts
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,6 @@ interface Surface {
 const VERSIONS = ['2025-11-25', '2026-07-28'] as const;
 const CREDENTIALS = {
   http: {
-    'no key': undefined,
     'live key': LIVE_KEY,
     'test key': TEST_KEY,
     'token with a live key': accessToken({ key: LIVE_KEY }),

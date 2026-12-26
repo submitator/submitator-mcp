@@ -48,9 +48,11 @@ if (!first) {
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-check', version: '1' } } }),
     });
-    check(response.ok, `${url} answers initialize (${response.status})`);
+    // With no credential, its healthy answer is where to sign in.
+    const asksToSignIn = response.status === 401 && /resource_metadata="/.test(response.headers.get('www-authenticate') ?? '');
+    check(asksToSignIn, `${url} asks to sign in (${response.status})`);
   } catch {
-    check(false, `${url} answers initialize (no answer)`);
+    check(false, `${url} asks to sign in (no answer)`);
   }
 }
 

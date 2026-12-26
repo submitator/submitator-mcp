@@ -3383,31 +3383,6 @@
     }
   },
   "listed": {
-    "http, no key": [
-      "whoami",
-      "list_projects",
-      "get_project",
-      "create_project",
-      "update_project",
-      "delete_draft",
-      "set_logo",
-      "add_screenshot",
-      "remove_image",
-      "preview_launch",
-      "find_directories",
-      "project_directories",
-      "launch_project",
-      "add_directories",
-      "list_listings",
-      "list_events",
-      "get_badge",
-      "verify_badge",
-      "create_report",
-      "get_report",
-      "get_share_link",
-      "create_share_link",
-      "delete_share_link"
-    ],
     "http, live key": [
       "whoami",
       "list_projects",

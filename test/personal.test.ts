@@ -371,7 +371,8 @@ describe('a personal secret outside its access token', () => {
     const before = await list({ authorization: `Bearer ${LIVE_KEY}` });
     expect(await list({ authorization: `Bearer ${accessToken({ key: PERSONAL_SECRET })}` })).not.toBe(before);
     expect(await list({ authorization: `Bearer ${LIVE_KEY}` })).toBe(before);
-    expect(await list({})).toBe(before);
+    // And nothing of either list without a sign-in.
+    expect(await list({})).toContain('"error":"unauthorized"');
   });
 });
 

@@ -111,18 +111,46 @@ describe('the remote server with OAuth on', () => {
       }),
     );
 
-  it('asks a tool call without credentials to sign in, before anything runs', async () => {
+  // The tools depend on who signs in, so nothing is listed before that. An app
+  // that gets a list without a sign-in keeps it: Claude's dialog for a new
+  // connector then even proposes "No sign-in".
+  it.each([
+    ['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'Anthropic', version: '1.0.0' } }],
+    ['server/discover', {}],
+    ['tools/list', {}],
+    ['prompts/list', {}],
+    ['ping', {}],
+    ['tools/call', call.params],
+  ])('asks %s without credentials to sign in, before anything runs', async (method, params) => {
     const { api, remote } = remoteWith();
-    const response = await post(remote, call);
+    const response = await post(remote, { jsonrpc: '2.0', id: 2, method, params });
     expect(response.status).toBe(401);
     expect(response.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${RESOURCE_METADATA_URL}", scope="mcp"`);
+    expect(await response.json()).toMatchObject({ error: 'unauthorized', error_description: expect.stringContaining('Sign in to Submitator') });
     expect(api.calls).toHaveLength(0);
   });
 
-  it('still lists without credentials', async () => {
+  // "Bearer" alone is a variable that was never set, in the client's settings.
+  it.each(['Bearer', 'Bearer ', 'Basic dXNlcjpwYXNz', 'Bearer two words', 'something'])('asks "%s" to sign in as well', async (authorization) => {
+    const { api, remote } = remoteWith();
+    for (const body of [{ jsonrpc: '2.0', id: 2, method: 'tools/list' }, call]) {
+      const response = await post(remote, body, { authorization });
+      expect(response.status).toBe(401);
+      expect(response.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${RESOURCE_METADATA_URL}", scope="mcp"`);
+    }
+    expect(api.calls).toHaveLength(0);
+  });
+
+  it.each([
+    ['a key', { authorization: `Bearer ${TEST_KEY}` }],
+    ['a key with no "Bearer"', { authorization: TEST_KEY }],
+    ['a key in X-API-Key', { 'x-api-key': TEST_KEY }],
+    ['an access token', { authorization: `Bearer ${accessToken()}` }],
+  ])('lists the tools with %s', async (_, headers) => {
     const { remote } = remoteWith();
-    const list = await post(remote, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const list = await post(remote, { jsonrpc: '2.0', id: 2, method: 'tools/list' }, headers);
     expect(list.status).toBe(200);
+    expect(await list.text()).toContain('"launch_project"');
   });
 
   it('runs a tool with the key the token carries, and never sends the token on', async () => {
@@ -177,9 +205,11 @@ describe('the remote server with OAuth on', () => {
     const { api, remote } = remoteWith();
     expect((await post(remote, call, { authorization: `Bearer ${TEST_KEY}` })).status).toBe(200);
     expect(api.calls[0]?.headers.get('authorization')).toBe(`Bearer ${TEST_KEY}`);
-    const malformed = await post(remote, call, { authorization: 'Bearer sbm_test_short' });
-    expect(malformed.status).toBe(200);
-    expect(await malformed.text()).toContain('not a whole Submitator agency key');
+    for (const authorization of ['Bearer sbm_test_short', 'sbm_test_short', 'Bearer sbm_test_with a space']) {
+      const malformed = await post(remote, call, { authorization });
+      expect(malformed.status).toBe(200);
+      expect(await malformed.text()).toContain('not a whole Submitator agency key');
+    }
   });
 
   it('without a ring, a tool call without credentials explains how to get a key, as before', async () => {

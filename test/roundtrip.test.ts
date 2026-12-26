@@ -39,7 +39,7 @@ async function connect(headers: Record<string, string> = {}, options: { modern?:
 }
 
 describe('a 2026 client over HTTP', () => {
-  it('negotiates 2026-07-28, lists the live tools without a key and explains how to get one', async () => {
+  it('without OAuth set up, negotiates 2026-07-28, lists the live tools without a key and explains how to get one', async () => {
     const { client } = await connect({}, { modern: true });
     expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28');
     const names = (await client.listTools()).tools.map((tool) => tool.name);
@@ -111,7 +111,7 @@ describe('a 2025 client with raw JSON-RPC', () => {
       }),
     );
 
-  it('answers initialize and tools/list without a key, as registries probe', async () => {
+  it('without OAuth set up, answers initialize and tools/list without a key', async () => {
     const init = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'probe', version: '1' } } });
     expect(init.status).toBe(200);
     expect((await message(init)).result.serverInfo.name).toBe('submitator');

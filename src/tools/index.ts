@@ -66,7 +66,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
 export function listed(tool: ToolSpec, mode: KeyMode | null, transport: Transport): boolean {
   if (tool.transports && !tool.transports.includes(transport)) return false;
   if (!tool.modes) return true;
-  // With no key the live set is shown, so a registry sees the real tools.
+  // With no key the live set is shown, so a registry that runs the package sees
+  // the real tools. The remote server with OAuth lists nothing without one.
   return tool.modes.includes(mode ?? 'live');
 }
 

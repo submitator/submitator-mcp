@@ -20,7 +20,9 @@ describe('which tools are listed', () => {
     expect(names('live', 'stdio')).not.toContain('advance_test_listing');
   });
 
-  it('shows the live set when there is no key, so a registry sees the real tools', () => {
+  it('shows the live set when there is no key, so a registry that runs the package sees the real tools', () => {
+    expect(names(null, 'stdio')).toEqual(names('live', 'stdio'));
+    // Over HTTP only where OAuth is not set up: with it, nothing is listed before a sign-in.
     expect(names(null, 'http')).toEqual(names('live', 'http'));
   });
 
