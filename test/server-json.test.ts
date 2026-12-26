@@ -24,6 +24,12 @@ describe('server.json', () => {
     expect(server.repository.url).toBe(pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, ''));
   });
 
+  // A client asks for a key for every header listed here, required or not, and
+  // a person who signs in has none.
+  it('lists the remote server without a header', () => {
+    expect(server.remotes).toEqual([{ type: 'streamable-http', url: 'https://mcp.submitator.com/mcp' }]);
+  });
+
   it('opens the README with the same sentence', () => {
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
     expect(readme.split('\n')[2]).toBe(pkg.description);

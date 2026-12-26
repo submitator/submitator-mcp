@@ -1,14 +1,58 @@
 # Submitator MCP server
 
-Launch your clients' products on up to 200 directories each from Claude, ChatGPT, Cursor or VS Code.
+Submit your own or your clients' products to web directories from Claude, ChatGPT or VS Code.
 
-This MCP server is for agencies on Submitator's white label plan. Your assistant creates a client
-project from a URL, shows which directories it would reach, launches it once you agree, and follows
-the listings as they go live. The badge, the report and the client page carry your agency's brand.
-It calls the [Submitator API](https://submitator.com/docs) with your agency key and does nothing the
-API does not.
+The server is at `https://mcp.submitator.com/mcp`, the same address for everyone. The account you sign in
+with decides what your assistant works on:
 
-## What you need
+- [Your own products](#your-own-products), with any [Submitator plan](https://submitator.com/#pricing).
+- [Your clients' products](#agencies), with an agency account on the
+  [white label plan](https://submitator.com/white-label). An agency can also run the server on its own
+  machine, with this npm package and an API key.
+
+## Your own products
+
+Ask which of your listings are live, have a project submitted to more directories, or have the badge
+installed on your site. You sign in with your Submitator account: there is nothing to install and no key to
+copy.
+
+- **claude.ai**: [open the connector dialog](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Submitator&connectorUrl=https%3A%2F%2Fmcp.submitator.com%2Fmcp)
+  with the name and the URL filled in.
+- **Claude Code**: add the server, then type `/mcp`, pick **submitator** and press **Authenticate**.
+
+  ```sh
+  claude mcp add --scope user --transport http submitator https://mcp.submitator.com/mcp
+  ```
+
+- **ChatGPT, Codex, VS Code and Cursor**: follow [the steps for your client](https://submitator.com/docs/personal-mcp).
+
+| Tool | What it does |
+|---|---|
+| `whoami` | What this connection may do, how many projects you have and how many credits are free |
+| `list_projects`, `get_project` | Your projects with their progress and credits, and what waits for you |
+| `project_directories` | The directories for a project: suggested, open, locked with the reason, and the ones it is on |
+| `preview_launch` | Free dry run of a submission: which directories, and the credits it takes and leaves |
+| `add_directories` | Submits a project. Refuses unless the number and the code are the ones `preview_launch` gave for the same arguments |
+| `list_listings` | A project's listings with their status and links |
+| `get_badge`, `verify_badge` | The badge install text for a coding assistant, and a check of your site. Listings that stopped for a badge go out again once it is there |
+
+- Each new directory takes one credit of the project's plan, and a rejected one gives it back. An All
+  Directories plan has no credits to count.
+- A submission cannot be withdrawn, so keep your client's approval prompt on for `add_directories`.
+- Pick **Read only** at the sign-in for an assistant that only checks status.
+- You create projects and buy plans in the [app](https://app.submitator.com). Your assistant never sees
+  directory logins, passwords or payments.
+- To disconnect an assistant, press **Disconnect** on the [MCP page](https://app.submitator.com/mcp) of the
+  app.
+
+## Agencies
+
+On Submitator's white label plan your assistant creates a client project from a URL, shows which
+directories it would reach, launches it on up to 200 of them once you agree, and follows the listings as they
+go live. The badge, the report and the client page carry your agency's brand. The server calls the
+[Submitator API](https://submitator.com/docs) with your agency key and does nothing the API does not.
+
+### What you need
 
 - An agency account: [app.submitator.com/agency/start](https://app.submitator.com/agency/start).
 - An API key from **Developers** in the agency console. With claude.ai or ChatGPT, the sign-in creates
@@ -17,7 +61,7 @@ API does not.
     listings are test data, nothing is submitted, and its test launches are not bought ones.
   - A `sbm_live_` key comes with your first purchase. Each `launch_project` spends one launch.
 
-## Install
+### Install
 
 The package runs on your machine with `npx` (Node.js 20 or newer). Keep the key in your user-level
 config, never in a file that lives in a repository.
@@ -67,12 +111,12 @@ if you want to upload local images.
 **Devin Desktop (formerly Windsurf), Cline and other MCP clients**: run `npx -y submitator-mcp` with
 `SUBMITATOR_API_KEY` in its environment, or use the remote server below.
 
-## Remote server
+### Remote server
 
 The remote server at `https://mcp.submitator.com/mcp` needs no install. There are two ways in:
 claude.ai and ChatGPT sign in to Submitator, and other clients send an agency key in a header.
 
-### claude.ai: sign in
+#### claude.ai: sign in
 
 1. In claude.ai, open **Customize > Connectors**, press **+ Add**, then **Add custom connector**.
 2. Enter the name `Submitator` and the URL `https://mcp.submitator.com/mcp`, then press **Continue**.
@@ -95,7 +139,7 @@ On Team and Enterprise plans an Owner adds the connector first, under **Organiza
 Connectors**: **Add**, **Custom**, **Web**. Members then press **Connect** under **Customize >
 Connectors**, and each of them signs in.
 
-### ChatGPT: sign in
+#### ChatGPT: sign in
 
 1. In ChatGPT on the web, open **Plugins** ([chatgpt.com/plugins](https://chatgpt.com/plugins)), press
    the plus button, then **Add custom MCP server**.
@@ -117,7 +161,7 @@ asks for confirmation before write actions by default and treats a tool without 
 write. Here the tools that only read carry `readOnlyHint: true`, and every other tool `false`. In a
 workspace, its permissions and security settings apply to adding and using custom MCP servers.
 
-### Claude Code, Cursor, VS Code and other clients: a key in a header
+#### Claude Code, Cursor, VS Code and other clients: a key in a header
 
 ```
 URL:    https://mcp.submitator.com/mcp
@@ -127,7 +171,7 @@ Header: Authorization: Bearer <your key>   (X-API-Key: <your key> works too)
 **Claude Code**
 
 ```sh
-claude mcp add --transport http submitator https://mcp.submitator.com/mcp \
+claude mcp add --scope user --transport http submitator https://mcp.submitator.com/mcp \
   --header "Authorization: Bearer $SUBMITATOR_API_KEY"
 ```
 
@@ -167,7 +211,7 @@ The remote server keeps nothing between requests: it passes the key, from the he
 sign-in's access token, on to the Submitator API and forgets it. Files cannot be read or saved there,
 so `save_report_file` and local image paths work only with the `npx` package.
 
-## Tools
+### Tools
 
 | Tool | What it does |
 |---|---|
@@ -188,7 +232,7 @@ so `save_report_file` and local image paths work only with the `npx` package.
 Prompts: `launch_client_project` walks through a launch, and `client_progress_update` drafts a note for
 your client that does not name Submitator.
 
-## Keys and safety
+### Keys and safety
 
 - Keep your client's approval prompt on for `launch_project`, `add_directories` and `update_project`
   instead of allowing them always: a launch spends money. These three, like every tool that overwrites
@@ -207,8 +251,11 @@ your client that does not name Submitator.
 - Logins and their passwords are not exposed through this server. Read them in the agency console.
 - Every call shows up in **Developers, Request log** with a request id that starts with `mcp-`.
   Revoke a key there at any time.
-- Report a vulnerability by email to vlad@submitator.com, not in a public issue
-  ([SECURITY.md](https://github.com/submitator/submitator-mcp/blob/main/SECURITY.md)).
+
+## Security
+
+Report a vulnerability by email to vlad@submitator.com, not in a public issue
+([SECURITY.md](https://github.com/submitator/submitator-mcp/blob/main/SECURITY.md)).
 
 ## Development
 

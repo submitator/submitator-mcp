@@ -1,7 +1,7 @@
 {
   "name": "submitator-mcp",
   "version": "0.2.0",
-  "description": "Launch your clients' products on up to 200 directories each from Claude, ChatGPT, Cursor or VS Code.",
+  "description": "Submit your own or your clients' products to web directories from Claude, ChatGPT or VS Code.",
   "license": "MIT",
   "type": "module",
   "mcpName": "com.submitator/mcp",

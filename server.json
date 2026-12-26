@@ -2,9 +2,9 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.submitator/mcp",
   "title": "Submitator",
-  "description": "Launch your clients' products on up to 200 directories each from Claude, ChatGPT, Cursor or VS Code.",
+  "description": "Submit your own or your clients' products to web directories from Claude, ChatGPT or VS Code.",
   "version": "0.2.0",
-  "websiteUrl": "https://submitator.com/white-label",
+  "websiteUrl": "https://submitator.com/mcp",
   "repository": {
     "url": "https://github.com/submitator/submitator-mcp",
     "source": "github"
@@ -20,7 +20,7 @@
       "environmentVariables": [
         {
           "name": "SUBMITATOR_API_KEY",
-          "description": "Agency API key from the Submitator agency console (sbm_live_ or sbm_test_)",
+          "description": "Agency API key from the Submitator agency console (sbm_live_ or sbm_test_). For your own products use the remote server, where you sign in and need no key.",
           "isRequired": true,
           "isSecret": true
         }
@@ -30,23 +30,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.submitator.com/mcp",
-      "headers": [
-        {
-          "name": "Authorization",
-          "description": "Bearer and your Submitator agency API key",
-          "isRequired": true,
-          "isSecret": true,
-          "value": "Bearer {api_key}",
-          "variables": {
-            "api_key": {
-              "description": "Agency API key (sbm_live_ or sbm_test_)",
-              "isRequired": true,
-              "isSecret": true
-            }
-          }
-        }
-      ]
+      "url": "https://mcp.submitator.com/mcp"
     }
   ]
 }

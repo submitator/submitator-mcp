@@ -7,5 +7,5 @@ request ids from the agency console's request log (they start with `mcp-`), help
 This covers the `submitator-mcp` npm package, the remote server at `https://mcp.submitator.com/mcp` with
 its sign-in, and the Submitator API they call.
 
-Test with your own agency and keys only, and leave real keys and your clients' data out of the report.
-Test mode, with a `sbm_test_` key, submits nothing.
+Test with your own account, agency and keys only, and leave real keys and your clients' data out of the
+report. An agency's test mode, with a `sbm_test_` key, submits nothing.
