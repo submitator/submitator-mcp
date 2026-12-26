@@ -116,7 +116,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
   }
 }
 
-function clientNameOf(ctx: ServerContext): string | undefined {
+export function clientNameOf(ctx: ServerContext): string | undefined {
   const envelope = ctx.mcpReq.envelope as Record<string, unknown> | undefined;
   const info = envelope?.[CLIENT_INFO_META_KEY] as { name?: unknown } | undefined;
   return typeof info?.name === 'string' ? info.name : undefined;

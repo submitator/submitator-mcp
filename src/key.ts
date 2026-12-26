@@ -3,6 +3,11 @@
 
 export const KEY_PATTERN = /^sbm_(live|test)_[0-9A-Za-z]{8}_[0-9A-Za-z]{43}$/;
 
+// What stands in for a key when a person signs in with their own Submitator
+// account: sbm_me_, then as above. It arrives only inside an access token
+// (oauth.ts), so parseKey does not know it: in a header it is a malformed key.
+export const PERSONAL_SECRET_PATTERN = /^sbm_me_[0-9A-Za-z]{8}_[0-9A-Za-z]{43}$/;
+
 export type KeyMode = 'live' | 'test';
 
 export type ParsedKey =

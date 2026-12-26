@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apiUrlFrom, DEFAULT_API_URL } from '../src/config.js';
-import { keyFromHeaders, parseKey } from '../src/key.js';
-import { LIVE_KEY, TEST_KEY } from './helpers.js';
+import { keyFromHeaders, parseKey, PERSONAL_SECRET_PATTERN } from '../src/key.js';
+import { LIVE_KEY, PERSONAL_SECRET, TEST_KEY } from './helpers.js';
 
 describe('parseKey', () => {
   it('reads the mode from the prefix', () => {
@@ -14,6 +14,14 @@ describe('parseKey', () => {
     expect(parseKey('  ')).toEqual({ ok: false, reason: 'missing' });
     expect(parseKey('sk_live_123')).toEqual({ ok: false, reason: 'malformed' });
     expect(parseKey(`${TEST_KEY}x`)).toEqual({ ok: false, reason: 'malformed' });
+  });
+
+  // It comes inside an access token and nowhere else (src/oauth.ts).
+  it('takes the secret of a personal session for a malformed key', () => {
+    expect(PERSONAL_SECRET_PATTERN.test(PERSONAL_SECRET)).toBe(true);
+    expect(parseKey(PERSONAL_SECRET)).toEqual({ ok: false, reason: 'malformed' });
+    expect(keyFromHeaders(new Headers({ Authorization: `Bearer ${PERSONAL_SECRET}` }))).toEqual({ ok: false, reason: 'malformed' });
+    expect(keyFromHeaders(new Headers({ 'X-API-Key': PERSONAL_SECRET }))).toEqual({ ok: false, reason: 'malformed' });
   });
 });
 

@@ -1,10 +1,12 @@
 // The remote entry: stateless Streamable HTTP. Every request builds a fresh
 // server from its own key; nothing is stored between requests, and the key
-// only ever travels on to our API.
-import { createMcpHandler, readRequestBody } from '@modelcontextprotocol/server';
+// only ever travels on to our API. The sign-in decides which server that is:
+// the agency's, or the one for a person's own account (personalServer.ts).
+import { type AuthInfo, createMcpHandler, readRequestBody } from '@modelcontextprotocol/server';
 import { DEFAULT_API_URL } from './config.js';
 import { keyFromHeaders } from './key.js';
-import { type AccessKeyRing, challenge, protectedResourceMetadata, readAccessToken } from './oauth.js';
+import { type AccessKeyRing, challenge, protectedResourceMetadata, readAccessToken, SCOPE } from './oauth.js';
+import { createPersonalServer } from './personalServer.js';
 import { createServer } from './server.js';
 
 export interface RemoteOptions {
@@ -25,16 +27,25 @@ const MAX_BODY_BYTES = 256 * 1024;
 export function createRemoteHandler(options: RemoteOptions): (request: Request) => Promise<Response> {
   const hosts = new Set(options.allowedHosts.map((host) => host.toLowerCase()));
   const handler = createMcpHandler(
-    ({ requestInfo }) =>
-      createServer({
-        transport: 'http',
-        key: requestInfo ? keyFromHeaders(requestInfo.headers) : { ok: false, reason: 'missing' },
+    ({ requestInfo, authInfo }) => {
+      const shared = {
         ...productOf(requestInfo?.headers.get('user-agent')),
-        // Never from the request or the environment: the key goes nowhere else.
-        apiUrl: DEFAULT_API_URL,
         ...(options.fetch ? { fetch: options.fetch } : {}),
         ...(options.onError ? { onError: options.onError } : {}),
-      }),
+      };
+      // Only our own code below sets authInfo, for a personal access token:
+      // the SDK passes on what it is handed and never reads it from a request.
+      if (authInfo) {
+        return createPersonalServer({ secret: authInfo.token, calledTool: authInfo.extra?.calledTool as string | undefined, ...shared });
+      }
+      return createServer({
+        transport: 'http',
+        key: requestInfo ? keyFromHeaders(requestInfo.headers) : { ok: false, reason: 'missing' },
+        // Never from the request or the environment: the key goes nowhere else.
+        apiUrl: DEFAULT_API_URL,
+        ...shared,
+      });
+    },
     {
       maxRequestBodySize: MAX_BODY_BYTES,
       ...(options.onError ? { onerror: options.onError } : {}),
@@ -70,13 +81,22 @@ export function createRemoteHandler(options: RemoteOptions): (request: Request) 
     if (gate.kind === 'challenge') return unauthorized(gate.reason);
     if (gate.kind === 'key') return handler.fetch(new Request(request, { body: body.text }), { parsedBody });
 
-    // An OAuth client: the server below sees the key the token carries, as
-    // if the client had sent it, and the token goes no further.
+    // An OAuth client: the server below sees what the token carries, and the
+    // token goes no further.
     const headers = new Headers(request.headers);
-    headers.set('authorization', `Bearer ${gate.key}`);
     headers.delete('x-api-key');
+    if (gate.kind === 'personal') {
+      // The secret travels beside the request, never in a header, so nothing
+      // a client sends can pass for one.
+      headers.delete('authorization');
+      const authInfo = personalAuth(gate.secret, parsedBody);
+      const response = await handler.fetch(new Request(request, { headers, body: body.text }), { parsedBody, authInfo });
+      return isToolCall(parsedBody) ? endedSignInAsUnauthorized(response, 'signed_out') : response;
+    }
+    // The key, as if the client had sent it.
+    headers.set('authorization', `Bearer ${gate.key}`);
     const response = await handler.fetch(new Request(request, { headers, body: body.text }), { parsedBody });
-    return isToolCall(parsedBody) ? revokedKeyAsUnauthorized(response) : response;
+    return isToolCall(parsedBody) ? endedSignInAsUnauthorized(response, 'api_key_invalid') : response;
   };
 }
 
@@ -95,7 +115,11 @@ export function createMetadataHandler(options: Pick<RemoteOptions, 'allowedHosts
   };
 }
 
-type Gate = { kind: 'key' } | { kind: 'token'; key: string } | { kind: 'challenge'; reason?: 'invalid' | 'expired' };
+type Gate =
+  | { kind: 'key' }
+  | { kind: 'token'; key: string }
+  | { kind: 'personal'; secret: string }
+  | { kind: 'challenge'; reason?: 'invalid' | 'expired' };
 
 // An agency key keeps the key path, and so does any X-API-Key: a gateway
 // keeps Authorization for its own credential. A Bearer value that is not a
@@ -109,7 +133,8 @@ function oauthGate(headers: Headers, body: unknown, ring: AccessKeyRing, nowSeco
   const bearer = /^bearer\s+(\S+)$/i.exec(authorization)?.[1];
   if (bearer && !bearer.startsWith('sbm_')) {
     const check = readAccessToken(bearer, ring, nowSeconds);
-    return check.ok ? { kind: 'token', key: check.key.key } : { kind: 'challenge', reason: check.reason };
+    if (!check.ok) return { kind: 'challenge', reason: check.reason };
+    return check.kind === 'personal' ? { kind: 'personal', secret: check.secret } : { kind: 'token', key: check.key.key };
   }
   if (!authorization && !headers.get('x-api-key') && isToolCall(body)) return { kind: 'challenge' };
   return { kind: 'key' };
@@ -119,13 +144,20 @@ function isToolCall(body: unknown): boolean {
   return !!body && typeof body === 'object' && (body as { method?: unknown }).method === 'tools/call';
 }
 
-// The key behind a token was revoked in the console: the client hears 401 and
-// signs in again, instead of a tool error the person would have to read.
-async function revokedKeyAsUnauthorized(response: Response): Promise<Response> {
+// The SDK's type asks for a client id and scopes, which nothing here reads.
+function personalAuth(secret: string, body: unknown): AuthInfo {
+  const calledTool = isToolCall(body) ? (body as { params?: { name?: unknown } }).params?.name : undefined;
+  return { token: secret, clientId: 'submitator', scopes: [SCOPE], extra: { calledTool } };
+}
+
+// The key behind a token was revoked in the console, or the person
+// disconnected the app: the client hears 401 and signs in again, instead of a
+// tool error the person would have to read. `code` is what the API answered.
+async function endedSignInAsUnauthorized(response: Response, code: 'api_key_invalid' | 'signed_out'): Promise<Response> {
   const text = await response.text();
   const message = messageOf(text) as { result?: { isError?: boolean; content?: Array<{ text?: unknown }> } } | null;
   const first = message?.result?.isError ? message.result.content?.[0]?.text : undefined;
-  if (typeof first === 'string' && first.startsWith('api_key_invalid')) return unauthorized('invalid');
+  if (typeof first === 'string' && first.startsWith(code)) return unauthorized('invalid');
   return new Response(text, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 

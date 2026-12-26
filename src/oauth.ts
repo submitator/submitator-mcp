@@ -3,9 +3,11 @@
 // the agency console, and the access token it issues carries the agency key,
 // encrypted (compact JWE, alg dir, enc A256GCM) with keys this deployment
 // shares (MCP_OAUTH_KEYS). The token is opened here and never sent on; the API
-// gets the key, as it does from a client that sends one itself.
+// gets the key, as it does from a client that sends one itself. A person who
+// signs in with their own account gets a token that carries a personal secret
+// instead, and with it the personal tools.
 import { createDecipheriv, createHash } from 'node:crypto';
-import { parseKey, type ParsedKey } from './key.js';
+import { parseKey, PERSONAL_SECRET_PATTERN, type ParsedKey } from './key.js';
 
 export const ISSUER = 'https://api.submitator.com';
 export const RESOURCE = 'https://mcp.submitator.com/mcp';
@@ -91,16 +93,23 @@ export function ringFromEnv(value: string | undefined, onError?: (error: unknown
   }
 }
 
-export type AccessTokenCheck = { ok: true; key: Extract<ParsedKey, { ok: true }> } | { ok: false; reason: 'invalid' | 'expired' };
+// Two kinds of session with different tools and API paths, so a caller has to
+// say which one it means before it can reach what the token carries.
+export type AccessTokenCheck =
+  | { ok: true; kind: 'agency'; key: Extract<ParsedKey, { ok: true }> }
+  | { ok: true; kind: 'personal'; secret: string }
+  | { ok: false; reason: 'invalid' | 'expired' };
 
 // An access token is ours, for this server, from our issuer, unexpired, and
-// holds a whole agency key.
+// holds a whole agency key or a whole personal secret.
 export function readAccessToken(token: string, ring: AccessKeyRing, nowSeconds: number): AccessTokenCheck {
   const payload = ring.open(token);
   if (!payload || payload.iss !== ISSUER || payload.aud !== RESOURCE) return { ok: false, reason: 'invalid' };
   if (typeof payload.exp !== 'number' || payload.exp <= nowSeconds) return { ok: false, reason: 'expired' };
-  const key = parseKey(typeof payload.key === 'string' ? payload.key : null);
-  return key.ok ? { ok: true, key } : { ok: false, reason: 'invalid' };
+  const carried = typeof payload.key === 'string' ? payload.key : null;
+  if (carried && PERSONAL_SECRET_PATTERN.test(carried)) return { ok: true, kind: 'personal', secret: carried };
+  const key = parseKey(carried);
+  return key.ok ? { ok: true, kind: 'agency', key } : { ok: false, reason: 'invalid' };
 }
 
 // RFC 6750 and the MCP spec: where to find the metadata, the scope to ask for,

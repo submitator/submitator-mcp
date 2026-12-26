@@ -1,16 +1,14 @@
 // OAuth on the remote server: access tokens from Submitator's API (compact JWE,
 // dir + A256GCM), the 401 that starts sign-in, the token swapped for the key
 // it carries, and a revoked key turned back into a 401.
-import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createMetadataHandler, createRemoteHandler } from '../src/http.js';
-import { AccessKeyRing, ISSUER, RESOURCE, RESOURCE_METADATA_URL, readAccessToken, ringFromEnv } from '../src/oauth.js';
-import { example, json, TEST_KEY } from './helpers.js';
+import { AccessKeyRing, RESOURCE_METADATA_URL, readAccessToken, ringFromEnv } from '../src/oauth.js';
+import { example, json, PERSONAL_SECRET, TEST_KEY } from './helpers.js';
+import { accessToken, KEY, NOW, ring, seal } from './tokens.js';
 
 const ENDPOINT = 'https://mcp.submitator.com/mcp';
-const KEY = Buffer.alloc(32, 'k');
 const OTHER = Buffer.alloc(32, 'o');
-const NOW = 1_900_000_000;
 
 // Made by the API's own encoder (its test holds the same string): both sides
 // read the same bytes.
@@ -18,23 +16,6 @@ const VECTOR =
   'eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIiwia2lkIjoiWGpHUGpQbkwiLCJ0eXAiOiJtY3AtYXQifQ..-XcrABx65Cn6x3jM.' +
   '9kVwoUD2pTMCm6Lfs_3sQ0gwaygJCv9xX_oH5UF387w5T44JPfuc2kLcU6clt3t9pAtQS7wRkZTtoiH50xkldClB4sYCDaOaE9SDBMD4ORp3nXUGbukzuA-_' +
   'YskvWEmtjcoxxGZE6y4iIOyFeU3ugoM47lWUAzy8mKodD6lXTLacSgiqylC9FigyQTV8icFsq-kmXGhwTs1o8nsIJCvNP5mW.j5A8Zp6cL9d3JDQWJr0XPg';
-
-// The API's side, for tests only: the server here never makes a token.
-function seal(payload: Record<string, unknown>, key = KEY, typ = 'mcp-at'): string {
-  const kid = createHash('sha256').update(key).digest('base64url').slice(0, 8);
-  const header = Buffer.from(JSON.stringify({ alg: 'dir', enc: 'A256GCM', kid, typ })).toString('base64url');
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  cipher.setAAD(Buffer.from(header, 'ascii'));
-  const body = Buffer.concat([cipher.update(JSON.stringify(payload)), cipher.final()]);
-  return [header, '', iv.toString('base64url'), body.toString('base64url'), cipher.getAuthTag().toString('base64url')].join('.');
-}
-
-function accessToken(changes: Record<string, unknown> = {}): string {
-  return seal({ iss: ISSUER, aud: RESOURCE, key: TEST_KEY, exp: NOW + 3600, ...changes });
-}
-
-const ring = new AccessKeyRing([KEY]);
 
 describe('access tokens', () => {
   it('open the API-made vector', () => {
@@ -72,6 +53,16 @@ describe('access tokens', () => {
     expect(readAccessToken(accessToken({ iss: 'https://evil.example' }), ring, NOW)).toEqual({ ok: false, reason: 'invalid' });
     expect(readAccessToken(accessToken({ aud: 'https://other.example/mcp' }), ring, NOW)).toEqual({ ok: false, reason: 'invalid' });
     expect(readAccessToken(accessToken({ key: 'sbm_test_short' }), ring, NOW)).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('say whether they carry an agency key or the secret of a personal session', () => {
+    expect(readAccessToken(accessToken(), ring, NOW)).toMatchObject({ ok: true, kind: 'agency' });
+    expect(readAccessToken(accessToken({ key: PERSONAL_SECRET }), ring, NOW)).toEqual({ ok: true, kind: 'personal', secret: PERSONAL_SECRET });
+    expect(readAccessToken(accessToken({ key: PERSONAL_SECRET, exp: NOW }), ring, NOW)).toEqual({ ok: false, reason: 'expired' });
+    expect(readAccessToken(accessToken({ key: PERSONAL_SECRET, aud: 'https://other.example/mcp' }), ring, NOW)).toEqual({ ok: false, reason: 'invalid' });
+    for (const key of [PERSONAL_SECRET.slice(0, -1), `${PERSONAL_SECRET}x`, `x${PERSONAL_SECRET}`, 'sbm_me_', null, 7]) {
+      expect(readAccessToken(accessToken({ key }), ring, NOW)).toEqual({ ok: false, reason: 'invalid' });
+    }
   });
 
   it('a key that does not parse switches OAuth off, and says so once', () => {

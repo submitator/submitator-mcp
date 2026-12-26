@@ -1,4 +1,8 @@
 export const DEFAULT_API_URL = 'https://api.submitator.com/v1';
+// Where a personal session reads and writes the person's own projects. Never
+// configurable: the secret of such a session goes nowhere else.
+export const PERSONAL_API_URL = 'https://api.submitator.com/internal/mcp';
+export const APP_URL = 'https://app.submitator.com';
 export const CONSOLE_URL = 'https://app.submitator.com/agency';
 export const DOCS_URL = 'https://submitator.com/docs';
 

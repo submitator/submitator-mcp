@@ -8,6 +8,8 @@ export const contract = JSON.parse(readFileSync(new URL('../openapi/v1.json', im
 
 export const TEST_KEY = `sbm_test_${'a'.repeat(8)}_${'b'.repeat(43)}`;
 export const LIVE_KEY = `sbm_live_${'c'.repeat(8)}_${'d'.repeat(43)}`;
+// Only ever inside an access token (test/tokens.ts).
+export const PERSONAL_SECRET = `sbm_me_${'p'.repeat(8)}_${'q'.repeat(43)}`;
 
 type Operation = { operationId: string; responses: Record<string, any>; parameters?: any[]; requestBody?: any };
 

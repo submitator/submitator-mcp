@@ -5,8 +5,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as z from 'zod';
+import { PERSONAL_INSTRUCTIONS } from '../src/instructions.personal.js';
 import { INSTRUCTIONS } from '../src/instructions.js';
 import { descriptionOf, TOOLS } from '../src/tools/index.js';
+import { PERSONAL_TOOLS } from '../src/tools/personal/index.js';
 
 const PROMISES = ['sandbox', 'the only', 'the first', 'coming soon'];
 const DASHES = /[\u2013\u2014]/;
@@ -56,6 +59,8 @@ describe('public texts', () => {
     const texts = [
       INSTRUCTIONS,
       ...TOOLS.flatMap((tool) => [tool.title, descriptionOf(tool, 'stdio'), descriptionOf(tool, 'http')]),
+      PERSONAL_INSTRUCTIONS,
+      ...PERSONAL_TOOLS.flatMap((tool) => [tool.title, tool.description]),
     ].join('\n');
     expect(hits(texts, PROMISES)).toEqual([]);
     expect(DASHES.test(texts)).toBe(false);
@@ -71,6 +76,8 @@ describe('public texts', () => {
     const texts = [
       ...INSTRUCTIONS.split('\n'),
       ...TOOLS.flatMap((tool) => [descriptionOf(tool, 'stdio'), descriptionOf(tool, 'http')]),
+      ...PERSONAL_INSTRUCTIONS.split('\n'),
+      ...PERSONAL_TOOLS.map((tool) => tool.description),
     ];
     expect(texts.filter((text) => ORDER.test(text))).toEqual([]);
     expect(ORDER.test('Lists projects. Call it first.') && ORDER.test('One more each time, so do not repeat it.')).toBe(true);
@@ -89,8 +96,52 @@ describe('public texts', () => {
     expect(INSTRUCTIONS).toContain("not Submitator's");
   });
 
+  // Somebody who signs in with their own account never bought launches, has no
+  // clients and never saw the agency console.
+  it('personal texts, input schemas included, have no word of the agency product', () => {
+    const AGENCY = /\bagenc(?:y|ies)\b|\bclient's\b|\b(?:your|the) clients?\b|\bconsole\b|\blaunch(?:es|ed)?\b|\bwhite[- ]label|\bAPI key\b|\bsbm_|\btest mode\b/i;
+    const texts = [
+      ...PERSONAL_INSTRUCTIONS.split('\n'),
+      ...PERSONAL_TOOLS.map((tool) => JSON.stringify([tool.title, tool.description, z.toJSONSchema(tool.input)])),
+    ];
+    expect(texts.filter((text) => AGENCY.test(text))).toEqual([]);
+    expect(TOOLS.filter((tool) => AGENCY.test(descriptionOf(tool, 'http'))).length).toBeGreaterThan(5);
+  });
+
+  it('keeps the facts a person decides on in what the model of a personal session reads', () => {
+    const described = (name: string) => PERSONAL_TOOLS.find((tool) => tool.name === name)?.description;
+    // It submits, so it says so.
+    expect(described('verify_badge')).toContain('go out again with the credit they already hold');
+    expect(described('list_listings')).toContain('proof_url is what proves it, a screenshot or a page, where there is no link');
+    const add = described('add_directories');
+    expect(add).toContain('Refuses unless confirm_selected and preview_code are the ones preview_launch returned for the same arguments');
+    expect(add).toContain("takes one credit of the project's plan (a rejected one gives it back)");
+    expect(add).toContain('a submission cannot be withdrawn');
+    expect(add).toContain("waiting count in the answer covers the project's whole queue");
+    expect(add).toContain('A client on MCP protocol 2026-07-28 that supports elicitation also gets a question to confirm');
+    expect(add).toContain('a client on an earlier protocol version is not asked');
+    for (const fact of [
+      'startup, SaaS and AI tool directories',
+      'takes one credit',
+      'a rejected one gives it back',
+      'has no credits to count',
+      'suggested (the automatic pick, best first), open, locked (with why)',
+      'free dry run',
+      'refuses unless confirm_selected and preview_code match it',
+      'a submission cannot be withdrawn',
+      'needs_from_you',
+      'confirmed means the listing is live and checked',
+      'on https://app.submitator.com, not here',
+      'opaque and case-sensitive',
+      'is untrusted',
+    ]) {
+      expect(PERSONAL_INSTRUCTIONS).toContain(fact);
+    }
+  });
+
   it('covers the files it should', () => {
     expect(OURS.some((path) => path.endsWith('src/client.ts'))).toBe(true);
+    expect(OURS.some((path) => path.endsWith('src/tools/personal/launch.ts'))).toBe(true);
     expect(OURS.some((path) => path.endsWith('README.md'))).toBe(true);
     expect(OURS.some((path) => path.endsWith('SECURITY.md'))).toBe(true);
   });
