@@ -90,23 +90,23 @@ claude mcp add --scope user submitator --env SUBMITATOR_API_KEY=sbm_test_... -- 
 }
 ```
 
-**VS Code** (`.vscode/mcp.json`): VS Code asks for the key and keeps it out of the file.
+**VS Code** (`~/.copilot/mcp-config.json`, the user-level file its Copilot chats read)
 
 ```json
 {
-  "inputs": [
-    { "type": "promptString", "id": "submitator-key", "description": "Submitator API key", "password": true }
-  ],
-  "servers": {
+  "mcpServers": {
     "submitator": {
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "submitator-mcp"],
-      "env": { "SUBMITATOR_API_KEY": "${input:submitator-key}" }
+      "env": { "SUBMITATOR_API_KEY": "sbm_test_..." },
+      "tools": ["*"]
     }
   }
 }
 ```
+
+Copilot chats leave out a server in `.vscode/mcp.json` that asks for a key.
 
 **Claude Desktop** (`claude_desktop_config.json`): the same block as Cursor, under `mcpServers`. Claude
 Desktop starts servers in the disk root, so add `"SUBMITATOR_FILES_DIR": "/path/to/client/images"` to `env`
@@ -127,7 +127,7 @@ Submitator, or send an agency key in a header.
    once more if the dialog asks.
 3. Under **Authentication** pick **Sign in now**, or **OAuth** if your dialog calls it that. As the OAuth
    client keep **Use Claude's published identity (Recommended)**, or **Claude's OAuth client (CIMD)**. Add
-   no request headers and press **Add**.
+   no request headers and press **Add**. If Claude then shows **Connect**, press it.
 4. Submitator's sign-in opens: log in to the agency console. If you also have a plan of your own, pick
    your agency first. The consent page names the client and its host (Claude, claude.ai). Pick **Test** or
    **Live** and **Full** or **Read only**, then press **Allow Claude**.
@@ -193,18 +193,16 @@ claude mcp add --scope user --transport http submitator https://mcp.submitator.c
 }
 ```
 
-**VS Code** (`.vscode/mcp.json`): VS Code asks for the key and keeps it out of the file.
+**VS Code** (`~/.copilot/mcp-config.json`)
 
 ```json
 {
-  "inputs": [
-    { "type": "promptString", "id": "submitator-key", "description": "Submitator API key", "password": true }
-  ],
-  "servers": {
+  "mcpServers": {
     "submitator": {
       "type": "http",
       "url": "https://mcp.submitator.com/mcp",
-      "headers": { "Authorization": "Bearer ${input:submitator-key}" }
+      "headers": { "Authorization": "Bearer sbm_test_..." },
+      "tools": ["*"]
     }
   }
 }
