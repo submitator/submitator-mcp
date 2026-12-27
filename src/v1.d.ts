@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Read your account
-         * @description Shows how many launches you have left, in all and by type, how many listings are in progress across your projects, and your request budget for the current hour. Read it before a launch: a launch with 0 of its type available returns 402 `no_launches_left`.
+         * @description Shows how many launches you have left, in all and by type, how many listings are in progress across your projects, and your request budget for the current hour. Read it before a launch: with none left of the type it spends, a launch returns 402 `no_launches_left`, unless auto-recharge buys more.
          */
         get: operations["getAccount"];
         put?: never;
@@ -224,7 +224,7 @@ export interface paths {
         };
         /**
          * Preview a launch
-         * @description Shows for free what a launch would do now: whether the project is ready, how many directories it would get, which launch type it would spend, and what would unlock more. Send `launch_type` to preview a launch of that type. On a launched project it previews what `POST /projects/{project_id}/listings` would add from the free allowance, whatever `launch_type` says. The numbers follow the catalog and can change from one hour to the next.
+         * @description Shows for free what a launch would do now: whether the project is ready, how many directories it would get, which launch type it would spend, what auto-recharge would charge then, and what would unlock more. Send `launch_type` to preview a launch of that type. On a launched project it previews what `POST /projects/{project_id}/listings` would add from the free allowance, whatever `launch_type` says. The numbers follow the catalog and can change from one hour to the next.
          */
         get: operations["getProjectReadiness"];
         put?: never;
@@ -252,7 +252,7 @@ export interface paths {
         put?: never;
         /**
          * Launch a project
-         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to the 50, 100 or 200 its type covers: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. Leave `launch_type` out and a launch spends the largest type you have bought, and answers 402 when none of that type is left; with two types, send `launch_type` on every launch. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.
+         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to the 50, 100 or 200 the launch covers: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. Leave `launch_type` out and a launch spends the largest type you have bought; with two types, send it on every launch. With none of that type left it answers 402, unless auto-recharge buys more; when it takes the last one, auto-recharge buys more before the answer, so allow 60 seconds for it. A failed call launches and spends nothing, a second launch of the same project returns 409 `already_launched`, and listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.
          */
         post: operations["launchProject"];
         delete?: never;
@@ -1217,7 +1217,7 @@ export interface components {
             state: "setup" | "active" | "suspended";
             /** @description Launches you have, 1 per project. In test mode these are test launches: 100 to start, and `POST /test_helpers/account/launches` sets them. */
             launches: {
-                /** @description Launches you can still use, of every type together. A launch with 0 of its type available returns 402 `no_launches_left`. */
+                /** @description Launches you can still use, of every type together. With none left of the type it spends, a launch returns 402 `no_launches_left`, unless auto-recharge buys more. */
                 available: number;
                 /** @description Projects launched so far. */
                 used: number;
@@ -1806,7 +1806,7 @@ export interface components {
             livemode: boolean;
             /** @description The project's id. */
             project: string;
-            /** @description `true` when a launch would go through now. */
+            /** @description `true` when a launch would go through now, on a launch you have or on one auto-recharge would buy first. Check this and not `cost.available`: with auto-recharge on, 0 left is not a stop. It is one while auto-recharge cannot buy: its charges of the month are used, or its last payment did not go through and the next attempt has to wait. In the seconds in which it buys, the launch answers 503: send it again after the seconds in `Retry-After`. */
             ready: boolean;
             /** @description What a launch still needs: `contact_email`, `logo` or `screenshots` (at least 1). Empty when `ready` is `true`. */
             missing: string[];
@@ -1851,6 +1851,13 @@ export interface components {
                 launch_type?: string | null;
                 /** @description Launches you have now of the type in `launch_type`. For a launched project, launches of every type together. */
                 available: number;
+                /** @description What auto-recharge charges to the saved card because of this launch: the launches it buys and their price. It buys them right after a launch that takes the last one of its type, and first for a launch that finds none left. `null` when the launch leads to no charge now, and always in test mode. */
+                recharge?: {
+                    /** @description Launches it buys, 3 or 10. */
+                    launches: number;
+                    /** @description What it charges, in US cents. */
+                    amount_cents: number;
+                } | null;
             };
         };
         /** @description Which directories to use: `auto`, an `include` list or an `exclude` list. Directories that already have a listing on the project are never picked again, and an article platform is picked only from `include`. `GET /projects/{project_id}/directories` shows what each directory is to the project. */
@@ -1864,7 +1871,7 @@ export interface components {
         /** @description How to launch. An empty body launches with `auto`. */
         LaunchRequest: {
             /**
-             * @description The type of launch to spend: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out, or send `null`, and a launch spends the largest type you have bought (`scale` before your first purchase), and answers 402 `no_launches_left` when none of that type is left; with two types, send it on every launch. The size is final: a project launched on 50 directories cannot be raised to 200.
+             * @description The type of launch to spend: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out, or send `null`, and a launch spends the largest type you have bought (`scale` before your first purchase), and answers 402 `no_launches_left` when none of that type is left, unless auto-recharge buys more; with two types, send it on every launch. The size is final: a project launched on 50 directories cannot be raised to 200.
              * @enum {string|null}
              */
             launch_type?: "starter" | "growth" | "scale" | null;
@@ -2522,7 +2529,7 @@ export interface components {
          *     | `invalid_cursor` | 400 | The cursor was not issued for this list, or it was changed. | Send `next_cursor` exactly as you received it, to the same list. |
          *     | `api_key_missing` | 401 | The request has no key. | Send `Authorization: Bearer` and your key. |
          *     | `api_key_invalid` | 401 | The key is unknown, revoked or expired. | Use an active key from the console. |
-         *     | `no_launches_left` | 402 | The launch needs 1 launch of its type and you have 0. Nothing was spent. | Buy launches of that type in the console, then send the same request again. When `param` is `launch_type`, launches of another type are left: send the `launch_type` the message names to spend one of those. |
+         *     | `no_launches_left` | 402 | You have 0 launches of the type this launch spends, and auto-recharge is off or did not buy more. Nothing was spent. | Buy launches of that type in the console, then send the same request again. When `param` is `launch_type`, the message names the types you can send instead: the project then gets the size of that type, and with auto-recharge its launch can charge the saved card, which the preview of that type shows in `cost.recharge`. |
          *     | `account_suspended` | 403 | Your account is suspended: it can read but not write. | Contact support. |
          *     | `permission_denied` | 403 | A read-only key tried to write, or to read logins. | Use a key with full permissions. |
          *     | `test_mode_only` | 403 | A live key called a test helper. | Call test helpers with a `sbm_test_` key. |
@@ -2547,7 +2554,7 @@ export interface components {
          *     | `quota_exceeded` | 422 | Before your first purchase, test mode allows 25 projects, 100 new projects a day and 3 webhook endpoints. | Delete test data in the console, wait for the next day, or buy launches. |
          *     | `rate_limited` | 429 | Too many requests this hour, or too many calls to an operation with its own limit. | Wait the seconds in `Retry-After`. |
          *     | `internal_error` | 500 | Something failed on our side. | Retry with backoff; quote `request_id` if it repeats. |
-         *     | `unavailable` | 503 | The API is down for a short time. | Retry after the seconds in `Retry-After`. |
+         *     | `unavailable` | 503 | The API is down for a short time, or a launch has to wait for an auto-recharge payment or for another launch: nothing was launched or spent. | Send the same request again after the seconds in `Retry-After`. |
          * @enum {string}
          */
         ErrorCode: "invalid_json" | "invalid_query" | "unknown_parameter" | "invalid_cursor" | "api_key_missing" | "api_key_invalid" | "no_launches_left" | "account_suspended" | "permission_denied" | "test_mode_only" | "not_found" | "route_not_found" | "method_not_allowed" | "already_launched" | "project_exists" | "idempotency_key_in_use" | "gone" | "cursor_expired" | "unsupported_media_type" | "validation_failed" | "not_ready" | "nothing_to_submit" | "invalid_directories" | "allowance_exhausted" | "badge_not_found" | "image_unreachable" | "endpoint_url_invalid" | "idempotency_key_reused" | "quota_exceeded" | "rate_limited" | "internal_error" | "unavailable";
@@ -2738,6 +2745,27 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description No launch was left, and auto-recharge has not bought more yet: its payment is still being made or did not go through yet. Or another launch is using the last one. Nothing was launched or spent: send the same request again after the seconds in `Retry-After`, 60 at most. */
+        LaunchUnpaid: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "unavailable",
+                 *         "message": "The auto-recharge payment did not go through yet, so nothing was launched or charged. Send the same request again in a minute.",
+                 *         "doc_url": "https://submitator.com/docs/errors#unavailable",
+                 *         "request_id": "7a1e5c39-60d2-4b8f-a4c7-19f3d2b86e05"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description A request with the same `Idempotency-Key` is still running. Retry in 1 second with the same key. */
         IdempotencyKeyInUse: {
             headers: {
@@ -2860,7 +2888,7 @@ export interface components {
          */
         LaunchType: "starter" | "growth" | "scale";
         /**
-         * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
+         * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.
          * @example 4f9d2c1e-ledgerly-create
          */
         IdempotencyKey: string;
@@ -3101,7 +3129,7 @@ export interface operations {
             query?: never;
             header?: {
                 /**
-                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
+                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.
                  * @example 4f9d2c1e-ledgerly-create
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
@@ -4544,7 +4572,8 @@ export interface operations {
                      *       "cost": {
                      *         "launches": 1,
                      *         "launch_type": "scale",
-                     *         "available": 100
+                     *         "available": 100,
+                     *         "recharge": null
                      *       }
                      *     }
                      */
@@ -4564,7 +4593,7 @@ export interface operations {
             query?: never;
             header?: {
                 /**
-                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
+                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.
                  * @example 4f9d2c1e-ledgerly-create
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
@@ -4709,7 +4738,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description You have 0 launches of the type this launch spends. Nothing was spent. When launches of another type are left, `param` is `launch_type` and the message says which `launch_type` to send to spend one of those. */
+            /** @description You have 0 launches of the type this launch spends, and auto-recharge is off or did not buy more. Nothing was spent. When the launch would go through with another `launch_type`, the message can name it, and `param` is then `launch_type`. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4863,6 +4892,7 @@ export interface operations {
             };
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["LaunchUnpaid"];
         };
     };
     listProjectListings: {
@@ -4927,7 +4957,7 @@ export interface operations {
             query?: never;
             header?: {
                 /**
-                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
+                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.
                  * @example 4f9d2c1e-ledgerly-create
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
@@ -5348,7 +5378,7 @@ export interface operations {
             query?: never;
             header?: {
                 /**
-                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
+                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.
                  * @example 4f9d2c1e-ledgerly-create
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
@@ -5953,7 +5983,7 @@ export interface operations {
             query?: never;
             header?: {
                 /**
-                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
+                 * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.
                  * @example 4f9d2c1e-ledgerly-create
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];

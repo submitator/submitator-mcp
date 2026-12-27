@@ -3,7 +3,7 @@
   "name": "com.submitator/mcp",
   "title": "Submitator",
   "description": "Submit your own or your clients' products to web directories from Claude, ChatGPT or VS Code.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "websiteUrl": "https://submitator.com/mcp",
   "repository": {
     "url": "https://github.com/submitator/submitator-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "submitator-mcp",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "transport": {
         "type": "stdio"
       },

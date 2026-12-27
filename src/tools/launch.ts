@@ -147,6 +147,19 @@ function finalSize(r: S['Readiness']): string | undefined {
   return `a project launched on ${limit} directories cannot be raised to ${LARGEST_LAUNCH} later`;
 }
 
+// The agency's auto-recharge buys more once this launch has taken the last one:
+// a charge nobody confirms again, so everything about the launch names it.
+function chargeAfter(r: S['Readiness']): string | undefined {
+  const { recharge } = r.cost;
+  if (!recharge) return undefined;
+  const amount = (recharge.amount_cents / 100).toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: recharge.amount_cents % 100 === 0 ? 0 : 2,
+  });
+  return `charges the agency's saved card ${amount} for ${recharge.launches} more launches`;
+}
+
 function projectBasics(project: S['Project']) {
   return {
     id: project.id,
@@ -209,7 +222,10 @@ function nextStep({ kind, project, readiness, count }: Plan, mode: KeyMode): str
   // launch, never of what is left.
   const spent = mode === 'test' && launch_type ? `${left}, as a launch${ofSize(readiness)}` : `${left}${ofSize(readiness)}`;
   const final = finalSize(readiness);
-  return `${shown}, ${spent}${final ? `, and that ${final}` : ''}. If they agree, call launch_project with the same arguments${
+  const charge = chargeAfter(readiness);
+  return `${shown}, ${spent}${final ? `, and that ${final}` : ''}${
+    charge ? `. Tell them too: auto-recharge then ${charge}` : ''
+  }. If they agree, call launch_project with the same arguments${
     launch_type ? `, launch_type: ${launch_type}` : ''
   } and confirm_selected: ${count}.`;
 }
@@ -258,14 +274,19 @@ export const launchProject = defineTool({
     }
     if (args.confirm_selected !== count) return refusal(MISMATCH);
 
+    const charge = chargeAfter(readiness);
     if (mode === 'live') {
       const growing = args.auto_replace === true || (args.auto_replace === undefined && !includes(args.directories) && project.auto_replace);
       const final = finalSize(readiness);
+      // A yes to a launch without a charge is no yes to one with it.
+      const charged = readiness.cost.recharge ? `_${readiness.cost.recharge.amount_cents}` : '';
       const consent = await confirm(
-        launch_type ? `launch_${project.id}_${launch_type}_${limit}_${count}` : `launch_${project.id}_${count}`,
+        launch_type ? `launch_${project.id}_${launch_type}_${limit}_${count}${charged}` : `launch_${project.id}_${count}`,
         `Launch ${project.name} (${project.url}) on ${count} ${directories(count)}? This spends ${
           available === 1 ? 'your last launch' : `one of your ${available} launches`
         }${ofSize(readiness)}, and the directories write to ${project.contact_email}.${
+          charge ? ` Auto-recharge then ${charge}.` : ''
+        }${
           final ? ` The size is final: ${final}.` : ''
         }${growing ? ` Auto-replace is on: within a day the free allowance fills up to ${limit}.` : ''}`,
       );
@@ -289,6 +310,7 @@ export const launchProject = defineTool({
         mode === 'live'
           ? `one launch${ofSize(readiness)}`
           : `one test launch${ofSize(readiness)}: test listings settle within about 15 minutes, and nothing is submitted`,
+      charge: charge ? `It was the last one, so auto-recharge now ${charge}. If the payment goes through, whoami shows them within a minute.` : undefined,
       next: 'Track it with get_project (progress counts) and list_listings; list_events with since shows what changed.',
     });
   },

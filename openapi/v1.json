@@ -31,7 +31,7 @@
     {
       "name": "Launch",
       "x-released-in": 1,
-      "description": "Preview, pick, launch and follow the listings. `GET /projects/{project_id}/readiness` is free and shows what a launch would do, and `GET /projects/{project_id}/directories` what each directory is to the project; `POST /projects/{project_id}/launch` uses 1 launch and creates a listing for each directory picked, up to the size of the launch.\n\nA launch has a type, which sets its size: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave `launch_type` out and a launch spends the largest type you have bought, and answers 402 `no_launches_left` when none of that type is left; with two types, send `launch_type` on every launch. The size is final: a project launched on 50 directories cannot be raised to 200.\n\nA launch, and an add after it, takes `auto`, an `include` list or an `exclude` list, and `excluded_directories` to replace the project's exclusions in the same request. An article platform goes only by `include`; auto-replace never adds one, nor an excluded directory.\n\nA listing moves `pending` → `in_progress` → `submitted` → `live`, or ends `not_accepted` or `cancelled`. When it waits on you or your client it shows `action_required` with an `action` to take. Listing times are rounded down to the hour."
+      "description": "Preview, pick, launch and follow the listings. `GET /projects/{project_id}/readiness` is free and shows what a launch would do, and `GET /projects/{project_id}/directories` what each directory is to the project; `POST /projects/{project_id}/launch` uses 1 launch and creates a listing for each directory picked, up to the size of the launch.\n\nA launch has a type, which sets its size: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave `launch_type` out and a launch spends the largest type you have bought, and answers 402 `no_launches_left` when none of that type is left; with two types, send `launch_type` on every launch. The size is final: a project launched on 50 directories cannot be raised to 200.\n\nWith auto-recharge, the saved card is charged for more launches of one type as soon as none of them is left, at most 3 times a calendar month (UTC). The agency's owner turns it on in the console, never the API. After the third, the next charge comes on the 1st of the next month, if none is left then. A launch that takes the last one buys more before it answers: allow 60 seconds for it. It goes through whatever becomes of the payment. A launch that finds none left buys first: check `ready` in the preview and not `cost.available`. In both cases `cost.recharge` shows the charge beforehand. With none left, a launch answers 503 `unavailable` with `Retry-After` while the payment is being made or did not go through yet, and 402 `no_launches_left` when it is refused or its next attempt is more than a minute away. Nothing is launched or spent then.\n\nA launch, and an add after it, takes `auto`, an `include` list or an `exclude` list, and `excluded_directories` to replace the project's exclusions in the same request. An article platform goes only by `include`; auto-replace never adds one, nor an excluded directory.\n\nA listing moves `pending` → `in_progress` → `submitted` → `live`, or ends `not_accepted` or `cancelled`. When it waits on you or your client it shows `action_required` with an `action` to take. Listing times are rounded down to the hour."
     },
     {
       "name": "Badge",
@@ -146,7 +146,7 @@
       "get": {
         "operationId": "getAccount",
         "summary": "Read your account",
-        "description": "Shows how many launches you have left, in all and by type, how many listings are in progress across your projects, and your request budget for the current hour. Read it before a launch: a launch with 0 of its type available returns 402 `no_launches_left`.",
+        "description": "Shows how many launches you have left, in all and by type, how many listings are in progress across your projects, and your request budget for the current hour. Read it before a launch: with none left of the type it spends, a launch returns 402 `no_launches_left`, unless auto-recharge buys more.",
         "tags": [
           "Basics"
         ],
@@ -2686,7 +2686,7 @@
       "get": {
         "operationId": "getProjectReadiness",
         "summary": "Preview a launch",
-        "description": "Shows for free what a launch would do now: whether the project is ready, how many directories it would get, which launch type it would spend, and what would unlock more. Send `launch_type` to preview a launch of that type. On a launched project it previews what `POST /projects/{project_id}/listings` would add from the free allowance, whatever `launch_type` says. The numbers follow the catalog and can change from one hour to the next.",
+        "description": "Shows for free what a launch would do now: whether the project is ready, how many directories it would get, which launch type it would spend, what auto-recharge would charge then, and what would unlock more. Send `launch_type` to preview a launch of that type. On a launched project it previews what `POST /projects/{project_id}/listings` would add from the free allowance, whatever `launch_type` says. The numbers follow the catalog and can change from one hour to the next.",
         "tags": [
           "Launch"
         ],
@@ -2761,7 +2761,8 @@
                   "cost": {
                     "launches": 1,
                     "launch_type": "scale",
-                    "available": 100
+                    "available": 100,
+                    "recharge": null
                   }
                 }
               }
@@ -2797,7 +2798,7 @@
       "post": {
         "operationId": "launchProject",
         "summary": "Launch a project",
-        "description": "Uses 1 launch and creates a listing in `pending` for each directory picked, up to the 50, 100 or 200 its type covers: `\"auto\"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. Leave `launch_type` out and a launch spends the largest type you have bought, and answers 402 when none of that type is left; with two types, send `launch_type` on every launch. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.",
+        "description": "Uses 1 launch and creates a listing in `pending` for each directory picked, up to the 50, 100 or 200 the launch covers: `\"auto\"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. Leave `launch_type` out and a launch spends the largest type you have bought; with two types, send it on every launch. With none of that type left it answers 402, unless auto-recharge buys more; when it takes the last one, auto-recharge buys more before the answer, so allow 60 seconds for it. A failed call launches and spends nothing, a second launch of the same project returns 409 `already_launched`, and listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.",
         "tags": [
           "Launch"
         ],
@@ -3017,7 +3018,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "402": {
-            "description": "You have 0 launches of the type this launch spends. Nothing was spent. When launches of another type are left, `param` is `launch_type` and the message says which `launch_type` to send to spend one of those.",
+            "description": "You have 0 launches of the type this launch spends, and auto-recharge is off or did not buy more. Nothing was spent. When the launch would go through with another `launch_type`, the message can name it, and `param` is then `launch_type`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3259,6 +3260,9 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/LaunchUnpaid"
           }
         }
       }
@@ -8528,7 +8532,7 @@
         "in": "header",
         "required": false,
         "x-released-in": 3,
-        "description": "A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.",
+        "description": "A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error is not kept, so a repeat after one runs again.",
         "schema": {
           "type": "string",
           "minLength": 1,
@@ -8901,6 +8905,33 @@
           }
         }
       },
+      "LaunchUnpaid": {
+        "x-released-in": 5,
+        "description": "No launch was left, and auto-recharge has not bought more yet: its payment is still being made or did not go through yet. Or another launch is using the last one. Nothing was launched or spent: send the same request again after the seconds in `Retry-After`, 60 at most.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/XRequestId"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unavailable",
+                "message": "The auto-recharge payment did not go through yet, so nothing was launched or charged. Send the same request again in a minute.",
+                "doc_url": "https://submitator.com/docs/errors#unavailable",
+                "request_id": "7a1e5c39-60d2-4b8f-a4c7-19f3d2b86e05"
+              }
+            }
+          }
+        }
+      },
       "IdempotencyKeyInUse": {
         "x-released-in": 3,
         "description": "A request with the same `Idempotency-Key` is still running. Retry in 1 second with the same key.",
@@ -9105,7 +9136,7 @@
               "available": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Launches you can still use, of every type together. A launch with 0 of its type available returns 402 `no_launches_left`."
+                "description": "Launches you can still use, of every type together. With none left of the type it spends, a launch returns 402 `no_launches_left`, unless auto-recharge buys more."
               },
               "used": {
                 "type": "integer",
@@ -10676,7 +10707,7 @@
           },
           "ready": {
             "type": "boolean",
-            "description": "`true` when a launch would go through now."
+            "description": "`true` when a launch would go through now, on a launch you have or on one auto-recharge would buy first. Check this and not `cost.available`: with auto-recharge on, 0 left is not a stop. It is one while auto-recharge cannot buy: its charges of the month are used, or its last payment did not go through and the next attempt has to wait. In the seconds in which it buys, the launch answers 503: send it again after the seconds in `Retry-After`."
           },
           "missing": {
             "type": "array",
@@ -10816,6 +10847,30 @@
               "available": {
                 "type": "integer",
                 "description": "Launches you have now of the type in `launch_type`. For a launched project, launches of every type together."
+              },
+              "recharge": {
+                "x-released-in": 5,
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "What auto-recharge charges to the saved card because of this launch: the launches it buys and their price. It buys them right after a launch that takes the last one of its type, and first for a launch that finds none left. `null` when the launch leads to no charge now, and always in test mode.",
+                "required": [
+                  "launches",
+                  "amount_cents"
+                ],
+                "properties": {
+                  "launches": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Launches it buys, 3 or 10."
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "What it charges, in US cents."
+                  }
+                }
               }
             }
           }
@@ -10887,7 +10942,7 @@
               "scale",
               null
             ],
-            "description": "The type of launch to spend: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out, or send `null`, and a launch spends the largest type you have bought (`scale` before your first purchase), and answers 402 `no_launches_left` when none of that type is left; with two types, send it on every launch. The size is final: a project launched on 50 directories cannot be raised to 200."
+            "description": "The type of launch to spend: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out, or send `null`, and a launch spends the largest type you have bought (`scale` before your first purchase), and answers 402 `no_launches_left` when none of that type is left, unless auto-recharge buys more; with two types, send it on every launch. The size is final: a project launched on 50 directories cannot be raised to 200."
           },
           "directories": {
             "$ref": "#/components/schemas/DirectorySelection",
@@ -12422,7 +12477,7 @@
       },
       "ErrorCode": {
         "type": "string",
-        "description": "The stable part of an error. The list is closed: every code we return is here, and each has a section at its `doc_url`.\n\n| Code | Status | What happened | How to fix |\n| --- | --- | --- | --- |\n| `invalid_json` | 400 | The body is not valid JSON. | Send a JSON object with `Content-Type: application/json`. |\n| `invalid_query` | 400 | The query string cannot be read: a `%` is not followed by two hex digits. | Percent-encode the values, for example with `encodeURIComponent`. |\n| `unknown_parameter` | 400 | A body field or query parameter is not part of this operation; `param` names it. | Remove it. The key sets the mode, so `livemode` is never a parameter. |\n| `invalid_cursor` | 400 | The cursor was not issued for this list, or it was changed. | Send `next_cursor` exactly as you received it, to the same list. |\n| `api_key_missing` | 401 | The request has no key. | Send `Authorization: Bearer` and your key. |\n| `api_key_invalid` | 401 | The key is unknown, revoked or expired. | Use an active key from the console. |\n| `no_launches_left` | 402 | The launch needs 1 launch of its type and you have 0. Nothing was spent. | Buy launches of that type in the console, then send the same request again. When `param` is `launch_type`, launches of another type are left: send the `launch_type` the message names to spend one of those. |\n| `account_suspended` | 403 | Your account is suspended: it can read but not write. | Contact support. |\n| `permission_denied` | 403 | A read-only key tried to write, or to read logins. | Use a key with full permissions. |\n| `test_mode_only` | 403 | A live key called a test helper. | Call test helpers with a `sbm_test_` key. |\n| `not_found` | 404 | Nothing with this id in the key's mode. | Check the id, and that the key's mode matches the object's. |\n| `route_not_found` | 404 | No operation at this path. | Check the path against the reference. |\n| `method_not_allowed` | 405 | The path exists, but not with this HTTP method. | Use a method the reference lists for the path. |\n| `already_launched` | 409 | The project has launched, so it cannot launch again or be deleted; `existing` holds it. | Add directories with `POST /projects/{project_id}/listings` instead. |\n| `project_exists` | 409 | Another project has the same `url`, `contact_email` or `external_id`; `param` names the field and `existing` holds that project. | Use `existing`, or change the field. |\n| `idempotency_key_in_use` | 409 | A request with this `Idempotency-Key` is still running. | Retry in 1 second with the same key. |\n| `gone` | 410 | The report file expired after 7 days, or the path belongs to a retired API. | Build a new report, or follow `doc_url` to the path that replaced it. |\n| `cursor_expired` | 410 | The cursor points to events older than 90 days. | Read the objects you track again, then read the feed without a cursor. |\n| `unsupported_media_type` | 415 | The body is not `application/json`, or for images not `multipart/form-data`. | Set `Content-Type` to match the body. |\n| `validation_failed` | 422 | Fields are invalid; `errors` lists each one with its `param` and `code`. | Fix each field in `errors` and send the request again. |\n| `not_ready` | 422 | The project misses something a launch needs; `errors` lists it. Nothing was spent. | Add what is missing. `readiness.missing` shows the same list. |\n| `nothing_to_submit` | 422 | No directory in the catalog fits the project now. Nothing was spent. | Check `unlocks` and `not_matching` in the readiness preview, change the project, and try again. |\n| `invalid_directories` | 422 | Some directory ids are unknown, outside the catalog, not open to the project or already used; `errors` lists them. Nothing was spent. | Remove them and send the request again. |\n| `allowance_exhausted` | 422 | The project has no free allowance: listings use or reserve all of it, or it has not launched. | Wait for listings to end; `not_accepted` and `cancelled` listings give theirs back. |\n| `badge_not_found` | 422 | We read the site and did not find the badge. | Run `check_command`, fix the install, and verify again. |\n| `image_unreachable` | 422 | We could not download an image from the URL. | Check that the URL is public and returns an image, or upload the file instead. |\n| `endpoint_url_invalid` | 422 | The webhook URL is not a public `https` URL. | Use `https`, a public host, and no user name or password in the URL. |\n| `idempotency_key_reused` | 422 | This `Idempotency-Key` came with a different request before. | Use a new key for each new request. |\n| `quota_exceeded` | 422 | Before your first purchase, test mode allows 25 projects, 100 new projects a day and 3 webhook endpoints. | Delete test data in the console, wait for the next day, or buy launches. |\n| `rate_limited` | 429 | Too many requests this hour, or too many calls to an operation with its own limit. | Wait the seconds in `Retry-After`. |\n| `internal_error` | 500 | Something failed on our side. | Retry with backoff; quote `request_id` if it repeats. |\n| `unavailable` | 503 | The API is down for a short time. | Retry after the seconds in `Retry-After`. |",
+        "description": "The stable part of an error. The list is closed: every code we return is here, and each has a section at its `doc_url`.\n\n| Code | Status | What happened | How to fix |\n| --- | --- | --- | --- |\n| `invalid_json` | 400 | The body is not valid JSON. | Send a JSON object with `Content-Type: application/json`. |\n| `invalid_query` | 400 | The query string cannot be read: a `%` is not followed by two hex digits. | Percent-encode the values, for example with `encodeURIComponent`. |\n| `unknown_parameter` | 400 | A body field or query parameter is not part of this operation; `param` names it. | Remove it. The key sets the mode, so `livemode` is never a parameter. |\n| `invalid_cursor` | 400 | The cursor was not issued for this list, or it was changed. | Send `next_cursor` exactly as you received it, to the same list. |\n| `api_key_missing` | 401 | The request has no key. | Send `Authorization: Bearer` and your key. |\n| `api_key_invalid` | 401 | The key is unknown, revoked or expired. | Use an active key from the console. |\n| `no_launches_left` | 402 | You have 0 launches of the type this launch spends, and auto-recharge is off or did not buy more. Nothing was spent. | Buy launches of that type in the console, then send the same request again. When `param` is `launch_type`, the message names the types you can send instead: the project then gets the size of that type, and with auto-recharge its launch can charge the saved card, which the preview of that type shows in `cost.recharge`. |\n| `account_suspended` | 403 | Your account is suspended: it can read but not write. | Contact support. |\n| `permission_denied` | 403 | A read-only key tried to write, or to read logins. | Use a key with full permissions. |\n| `test_mode_only` | 403 | A live key called a test helper. | Call test helpers with a `sbm_test_` key. |\n| `not_found` | 404 | Nothing with this id in the key's mode. | Check the id, and that the key's mode matches the object's. |\n| `route_not_found` | 404 | No operation at this path. | Check the path against the reference. |\n| `method_not_allowed` | 405 | The path exists, but not with this HTTP method. | Use a method the reference lists for the path. |\n| `already_launched` | 409 | The project has launched, so it cannot launch again or be deleted; `existing` holds it. | Add directories with `POST /projects/{project_id}/listings` instead. |\n| `project_exists` | 409 | Another project has the same `url`, `contact_email` or `external_id`; `param` names the field and `existing` holds that project. | Use `existing`, or change the field. |\n| `idempotency_key_in_use` | 409 | A request with this `Idempotency-Key` is still running. | Retry in 1 second with the same key. |\n| `gone` | 410 | The report file expired after 7 days, or the path belongs to a retired API. | Build a new report, or follow `doc_url` to the path that replaced it. |\n| `cursor_expired` | 410 | The cursor points to events older than 90 days. | Read the objects you track again, then read the feed without a cursor. |\n| `unsupported_media_type` | 415 | The body is not `application/json`, or for images not `multipart/form-data`. | Set `Content-Type` to match the body. |\n| `validation_failed` | 422 | Fields are invalid; `errors` lists each one with its `param` and `code`. | Fix each field in `errors` and send the request again. |\n| `not_ready` | 422 | The project misses something a launch needs; `errors` lists it. Nothing was spent. | Add what is missing. `readiness.missing` shows the same list. |\n| `nothing_to_submit` | 422 | No directory in the catalog fits the project now. Nothing was spent. | Check `unlocks` and `not_matching` in the readiness preview, change the project, and try again. |\n| `invalid_directories` | 422 | Some directory ids are unknown, outside the catalog, not open to the project or already used; `errors` lists them. Nothing was spent. | Remove them and send the request again. |\n| `allowance_exhausted` | 422 | The project has no free allowance: listings use or reserve all of it, or it has not launched. | Wait for listings to end; `not_accepted` and `cancelled` listings give theirs back. |\n| `badge_not_found` | 422 | We read the site and did not find the badge. | Run `check_command`, fix the install, and verify again. |\n| `image_unreachable` | 422 | We could not download an image from the URL. | Check that the URL is public and returns an image, or upload the file instead. |\n| `endpoint_url_invalid` | 422 | The webhook URL is not a public `https` URL. | Use `https`, a public host, and no user name or password in the URL. |\n| `idempotency_key_reused` | 422 | This `Idempotency-Key` came with a different request before. | Use a new key for each new request. |\n| `quota_exceeded` | 422 | Before your first purchase, test mode allows 25 projects, 100 new projects a day and 3 webhook endpoints. | Delete test data in the console, wait for the next day, or buy launches. |\n| `rate_limited` | 429 | Too many requests this hour, or too many calls to an operation with its own limit. | Wait the seconds in `Retry-After`. |\n| `internal_error` | 500 | Something failed on our side. | Retry with backoff; quote `request_id` if it repeats. |\n| `unavailable` | 503 | The API is down for a short time, or a launch has to wait for an auto-recharge payment or for another launch: nothing was launched or spent. | Send the same request again after the seconds in `Retry-After`. |",
         "enum": [
           "invalid_json",
           "invalid_query",

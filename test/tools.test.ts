@@ -388,16 +388,27 @@ describe('preview, launch and add', () => {
     // The API for an agency that has bought the types in `left` and has so many
     // launches left of each. A request without launch_type is about the largest
     // of them, as in the API, and 120 directories fit the project.
-    function agency(left: Left, options: { mode?: 'live' | 'test'; confirm?: Confirm; launch?: Route['respond']; account?: Route['respond'] } = {}) {
+    function agency(
+      left: Left,
+      options: {
+        mode?: 'live' | 'test';
+        confirm?: Confirm;
+        launch?: Route['respond'];
+        account?: Route['respond'];
+        recharge?: { launches: number; amount_cents: number };
+      } = {},
+    ) {
       const bought = () => Object.keys(SIZES).find((type) => type in left) ?? 'scale';
       const typeOf = (request: Request) => (new URL(request.url).searchParams.get('launch_type') ?? bought()) as keyof typeof SIZES;
       const readiness = (request: Request) => {
         const type = typeOf(request);
         const available = left[type] ?? 0;
+        // As the API: the charge shows while the last one of its type is left.
+        const recharge = options.recharge && available === 1 ? options.recharge : null;
         return ready({
           ready: available > 0,
           directories: { selected: Math.min(120, SIZES[type]), limit: SIZES[type], top_domain_rating: 92, median_domain_rating: 48 },
-          cost: { launches: 1, launch_type: type, available },
+          cost: { launches: 1, launch_type: type, available, recharge },
         });
       };
       return context(
@@ -528,6 +539,37 @@ describe('preview, launch and add', () => {
       expect((await asked({ growth: 2 }, { launch_type: 'growth', auto_replace: true }, 100))?.[1]).toContain(
         'a project launched on 100 directories cannot be raised to 200 later. Auto-replace is on: within a day the free allowance fills up to 100.',
       );
+    });
+
+    describe('with auto-recharge on', () => {
+      const recharge = { launches: 3, amount_cents: 8_100 };
+      const CHARGE = "charges the agency's saved card $81 for 3 more launches";
+
+      it('names the charge after the last launch: in the preview, in the question and in the answer', async () => {
+        const confirm = vi.fn<Confirm>(async () => ({ kind: 'confirmed' }));
+        const { ctx } = agency({ starter: 1 }, { confirm, recharge });
+        const preview = out(await tool('preview_launch').run({ project_id: PROJECT }, ctx)).structuredContent;
+        expect(preview.readiness).toMatchObject({ cost: { available: 1, recharge } });
+        expect(preview.next).toContain(`. Tell them too: auto-recharge then ${CHARGE}. If they agree, call launch_project`);
+
+        const result = out(await tool('launch_project').run({ project_id: PROJECT, auto_replace: false, confirm_selected: 50 }, ctx));
+        expect(confirm.mock.calls[0]).toEqual([
+          `launch_${PROJECT}_starter_50_50_8100`,
+          `Launch Ledgerly (https://ledgerly.test) on 50 directories? This spends your last launch of 50 directories (starter), and the directories write to founder@ledgerly.test. Auto-recharge then ${CHARGE}. The size is final: ${FINAL}.`,
+        ]);
+        expect(result.structuredContent.charge).toBe(`It was the last one, so auto-recharge now ${CHARGE}. If the payment goes through, whoami shows them within a minute.`);
+      });
+
+      it('says nothing of a charge while more are left, and keeps the cents of an odd price', async () => {
+        const more = agency({ starter: 2 }, { recharge });
+        const preview = out(await tool('preview_launch').run({ project_id: PROJECT }, more.ctx)).structuredContent;
+        expect(JSON.stringify(preview)).not.toMatch(/recharge/i);
+        const result = out(await tool('launch_project').run({ project_id: PROJECT, confirm_selected: 50 }, more.ctx));
+        expect(result.structuredContent.charge).toBeUndefined();
+
+        const odd = agency({ starter: 1 }, { recharge: { launches: 10, amount_cents: 24_950 } });
+        expect(out(await tool('preview_launch').run({ project_id: PROJECT }, odd.ctx)).structuredContent.next).toContain('$249.50 for 10 more launches');
+      });
     });
 
     it('refuses a list longer than the launch covers, with the size, and sends nothing', async () => {

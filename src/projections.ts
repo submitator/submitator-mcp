@@ -138,7 +138,7 @@ export function readinessView(readiness: S['Readiness']) {
     directories: pick(readiness.directories, ['selected', 'limit', 'top_domain_rating', 'median_domain_rating']),
     unlocks: readiness.unlocks?.map((unlock) => pick(unlock, ['requirement', 'directories', 'how'])),
     not_matching: pick(readiness.not_matching, ['b2b_only', 'ai_only', 'directories_only', 'free_only', 'other']),
-    cost: pick(readiness.cost, ['launches', 'launch_type', 'available']),
+    cost: pick(readiness.cost, ['launches', 'launch_type', 'available', 'recharge']),
   });
 }
 

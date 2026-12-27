@@ -243,7 +243,9 @@ your client that does not name Submitator.
 ### Keys and safety
 
 - Keep your client's approval prompt on for `launch_project`, `add_directories` and `update_project`
-  instead of allowing them always: a launch spends one of the launches you bought. These three, like
+  instead of allowing them always: a launch spends one of the launches you bought, and with auto-recharge
+  on, the one that takes the last is followed by a charge to your saved card, which the preview names. The
+  server starts no payment itself and cannot turn auto-recharge on or off. These three, like
   every tool that overwrites or deletes data or submits to directories, carry `destructiveHint: true`, so
   clients that read the hint ask before each call. Tools that only add or check, such as `create_project`,
   `add_screenshot` and `verify_badge`, carry `false`. With a live key, clients that support questions to
