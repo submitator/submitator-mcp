@@ -23,7 +23,9 @@ const HINTS: Record<string, string> = {
   api_key_invalid: `The key is unknown, revoked or expired. Create a new one in the agency console: ${CONSOLE_URL}/developers`,
   permission_denied: 'This key cannot do that. A read-only key only reads, and a report with logins needs a key with full permissions.',
   account_suspended: 'The agency is suspended: reading works, changes do not. Contact support from the agency console.',
-  no_launches_left: `No launches left. Launches are bought in the agency console: ${CONSOLE_URL}/billing`,
+  // The message of the API says which type has none left and which others have
+  // some. The user has not seen a launch of those yet.
+  no_launches_left: `Call preview_launch before another launch: it shows what is left. Launches are bought in the agency console: ${CONSOLE_URL}/billing`,
   not_ready: 'Call preview_launch to see what the project still needs.',
   already_launched: 'The project is already launched: it cannot be launched or deleted again. add_directories reaches more directories.',
   rate_limited:

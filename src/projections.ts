@@ -38,7 +38,10 @@ function stringPairs(value: unknown): Record<string, string> | undefined {
 }
 
 export function accountView(ping: S['Ping'], account: S['Account']) {
-  const launches = pick(account.launches, ['available', 'used', 'total']);
+  const launches = compact({
+    ...pick(account.launches, ['available', 'used', 'total']),
+    by_type: account.launches?.by_type?.map((row) => pick(row, ['launch_type', 'directories', 'available'])),
+  });
   return compact({
     mode: account.livemode ? 'live' : 'test',
     agency: account.name,
@@ -135,7 +138,7 @@ export function readinessView(readiness: S['Readiness']) {
     directories: pick(readiness.directories, ['selected', 'limit', 'top_domain_rating', 'median_domain_rating']),
     unlocks: readiness.unlocks?.map((unlock) => pick(unlock, ['requirement', 'directories', 'how'])),
     not_matching: pick(readiness.not_matching, ['b2b_only', 'ai_only', 'directories_only', 'free_only', 'other']),
-    cost: pick(readiness.cost, ['launches', 'available']),
+    cost: pick(readiness.cost, ['launches', 'launch_type', 'available']),
   });
 }
 

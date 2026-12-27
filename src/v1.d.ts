@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Read your account
-         * @description Shows how many launches you have left, how many listings are in progress across your projects, and your request budget for the current hour. Read it before a launch: with 0 launches available, a launch returns 402 `no_launches_left`.
+         * @description Shows how many launches you have left, in all and by type, how many listings are in progress across your projects, and your request budget for the current hour. Read it before a launch: a launch with 0 of its type available returns 402 `no_launches_left`.
          */
         get: operations["getAccount"];
         put?: never;
@@ -224,7 +224,7 @@ export interface paths {
         };
         /**
          * Preview a launch
-         * @description Shows for free what a launch would do now: whether the project is ready, how many directories it would get, and what would unlock more. On a launched project it previews what `POST /projects/{project_id}/listings` would add from the free allowance. The numbers follow the catalog and can change from one hour to the next.
+         * @description Shows for free what a launch would do now: whether the project is ready, how many directories it would get, which launch type it would spend, and what would unlock more. Send `launch_type` to preview a launch of that type. On a launched project it previews what `POST /projects/{project_id}/listings` would add from the free allowance, whatever `launch_type` says. The numbers follow the catalog and can change from one hour to the next.
          */
         get: operations["getProjectReadiness"];
         put?: never;
@@ -252,7 +252,7 @@ export interface paths {
         put?: never;
         /**
          * Launch a project
-         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to 200: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.
+         * @description Uses 1 launch and creates a listing in `pending` for each directory picked, up to the 50, 100 or 200 its type covers: `"auto"` takes the best directories the project qualifies for, `include` names them (the only way to an article platform), `exclude` leaves some out, and `excluded_directories` replaces the project's exclusions in the same request. Leave `launch_type` out and a launch spends the largest type you have bought, and answers 402 when none of that type is left; with two types, send `launch_type` on every launch. A failed call spends and changes nothing, and a second launch of the same project returns 409 `already_launched`. Listings beyond your capacity of 200 in progress wait in `pending` and start as others finish.
          */
         post: operations["launchProject"];
         delete?: never;
@@ -716,7 +716,7 @@ export interface paths {
         };
         /**
          * List a project's directory choices
-         * @description Returns every directory of the catalog with what it is to the project now, highest Domain Rating first: `suggested` for the ones `auto` would take, up to `limit`, `open` for the others you can name in `include`, and `excluded`, `listed` or `locked`, with the reason. Send the ones you pick as `include` to `POST /projects/{project_id}/launch` or, once launched, `POST /projects/{project_id}/listings`. Before your first purchase it covers the top 20 directories only.
+         * @description Returns every directory of the catalog with what it is to the project now, highest Domain Rating first: `suggested` for the ones `auto` would take, up to `limit`, `open` for the others you can name in `include`, and `excluded`, `listed` or `locked`, with the reason. Send `launch_type` to see the pick of a launch of that type, and send the same type when you launch. Send the directories you pick as `include` to `POST /projects/{project_id}/launch` or, once launched, `POST /projects/{project_id}/listings`. Before your first purchase it covers the top 20 directories only.
          */
         get: operations["listProjectDirectories"];
         put?: never;
@@ -764,7 +764,7 @@ export interface paths {
         put?: never;
         /**
          * Set your test launches
-         * @description Sets how many test launches are available, from 0 to 1,000. Set 0 to try the `no_launches_left` path. Live keys get 403 `test_mode_only`.
+         * @description Sets how many test launches are available, from 0 to 1,000: one balance, shared by every launch type. Set 0 to try the `no_launches_left` path. Live keys get 403 `test_mode_only`.
          */
         post: operations["setTestLaunches"];
         delete?: never;
@@ -1217,12 +1217,21 @@ export interface components {
             state: "setup" | "active" | "suspended";
             /** @description Launches you have, 1 per project. In test mode these are test launches: 100 to start, and `POST /test_helpers/account/launches` sets them. */
             launches: {
-                /** @description Launches you can still use. A launch with 0 available returns 402 `no_launches_left`. */
+                /** @description Launches you can still use, of every type together. A launch with 0 of its type available returns 402 `no_launches_left`. */
                 available: number;
                 /** @description Projects launched so far. */
                 used: number;
                 /** @description `available` plus `used`. Launches do not expire. */
                 total: number;
+                /** @description `available` by launch type: one row per type, largest first, a type with 0 left included. In live mode the rows add up to `available`. In test mode each row shows the whole balance, because test launches are not split by type. */
+                by_type?: {
+                    /** @description The launch type, as you send it in `launch_type`. New values can appear. */
+                    launch_type: string;
+                    /** @description Directories a launch of this type covers. */
+                    directories: number;
+                    /** @description Launches of this type you can still use. */
+                    available: number;
+                }[];
             };
             /** @description Listings in progress across all your projects. Above the limit, new listings wait in `pending` and start as others finish; launches are accepted either way. */
             capacity: {
@@ -1329,7 +1338,7 @@ export interface components {
             livemode: boolean;
             /** @description The project's id. */
             project: string;
-            /** @description The most directories a pick takes now: 200 for a launch, and the free allowance for an add once the project has launched. No more than this many are `suggested`. */
+            /** @description The most directories a pick takes now: for a launch the 50, 100 or 200 its type covers, and for an add the free allowance, once the project has launched. No more than this many are `suggested`. */
             limit: number;
             /** @description Every directory of the catalog, highest Domain Rating first. Before your first purchase, the top 20 directories only. */
             directories: components["schemas"]["ProjectDirectory"][];
@@ -1758,7 +1767,7 @@ export interface components {
         };
         /** @description How the launch's directories are spent. Listings that end `not_accepted` or `cancelled` give their part back. */
         Allowance: {
-            /** @description Directories the launch covers, 200. A live project launched before launches grew to 200 on 24 December 2026 keeps its 110 or 100. Test projects read 200. */
+            /** @description Directories the launch covers, set by its type: 50 for `starter`, 100 for `growth`, 200 for `scale`. A live project launched before 24 December 2026 keeps the 110 or 100 it launched on. */
             total: number;
             /** @description Listings that reached their directory, `submitted` or `live`. */
             used: number;
@@ -1805,7 +1814,7 @@ export interface components {
             directories: {
                 /** @description How many directories it would pick, at most `limit`. */
                 selected: number;
-                /** @description The most it can pick, 200 for a launch, or the free allowance for a launched project. */
+                /** @description The most it can pick: for a launch the 50, 100 or 200 its type covers, or the free allowance for a launched project. */
                 limit: number;
                 /** @description The highest Domain Rating among them. `null` when none is picked. */
                 top_domain_rating: number | null;
@@ -1838,13 +1847,15 @@ export interface components {
             cost: {
                 /** @description Launches it would use, 1 for a draft and 0 for a launched project. */
                 launches: number;
-                /** @description Launches you have now. */
+                /** @description The type of launch it would use: the `launch_type` you sent, else the largest type you have bought, or `scale` before your first purchase. `null` for a launched project. New values can appear. */
+                launch_type?: string | null;
+                /** @description Launches you have now of the type in `launch_type`. For a launched project, launches of every type together. */
                 available: number;
             };
         };
         /** @description Which directories to use: `auto`, an `include` list or an `exclude` list. Directories that already have a listing on the project are never picked again, and an article platform is picked only from `include`. `GET /projects/{project_id}/directories` shows what each directory is to the project. */
         DirectorySelection: "auto" | {
-            /** @description Exactly these directories, `excluded_directories` and article platforms included: `include` is the only way to an article platform. Any id that is unknown or not open to the project fails the whole request with 422 `invalid_directories`. */
+            /** @description Exactly these directories, `excluded_directories` and article platforms included: `include` is the only way to an article platform. Any id that is unknown or not open to the project fails the whole request with 422 `invalid_directories`. A launch takes at most as many as its type covers, 50, 100 or 200: a longer list fails with 422 `validation_failed` (`too_many`). */
             include: string[];
         } | {
             /** @description The `auto` pick without these directories. They are also added to `excluded_directories`. */
@@ -1852,9 +1863,14 @@ export interface components {
         };
         /** @description How to launch. An empty body launches with `auto`. */
         LaunchRequest: {
+            /**
+             * @description The type of launch to spend: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out, or send `null`, and a launch spends the largest type you have bought (`scale` before your first purchase), and answers 402 `no_launches_left` when none of that type is left; with two types, send it on every launch. The size is final: a project launched on 50 directories cannot be raised to 200.
+             * @enum {string|null}
+             */
+            launch_type?: "starter" | "growth" | "scale" | null;
             /** @description Which directories to launch with. Defaults to `auto`. */
             directories?: components["schemas"]["DirectorySelection"];
-            /** @description Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch of fewer than 200 directories grows: within a day we add the best fitting directories up to 200, never one in `excluded_directories` and never an article platform. */
+            /** @description Sets the project's `auto_replace`. Leave it out to keep the project's value, except that a launch with `include` sets it to `false`. With `true`, a launch that took fewer directories than its type covers grows: within a day we add the best fitting ones up to the project's `allowance.total`, never one in `excluded_directories` and never an article platform. */
             auto_replace?: boolean;
             /** @description Replaces the project's `excluded_directories`, as `PATCH /projects/{project_id}` would, together with the launch: a launch that fails leaves the list as it was. The launch's own pick already leaves these out, unless `include` names them. Leave it out to keep the project's list. */
             excluded_directories?: string[];
@@ -2506,7 +2522,7 @@ export interface components {
          *     | `invalid_cursor` | 400 | The cursor was not issued for this list, or it was changed. | Send `next_cursor` exactly as you received it, to the same list. |
          *     | `api_key_missing` | 401 | The request has no key. | Send `Authorization: Bearer` and your key. |
          *     | `api_key_invalid` | 401 | The key is unknown, revoked or expired. | Use an active key from the console. |
-         *     | `no_launches_left` | 402 | The launch needs 1 launch and you have 0. Nothing was spent. | Buy launches in the console, then send the same request again. |
+         *     | `no_launches_left` | 402 | The launch needs 1 launch of its type and you have 0. Nothing was spent. | Buy launches of that type in the console, then send the same request again. When `param` is `launch_type`, launches of another type are left: send the `launch_type` the message names to spend one of those. |
          *     | `account_suspended` | 403 | Your account is suspended: it can read but not write. | Contact support. |
          *     | `permission_denied` | 403 | A read-only key tried to write, or to read logins. | Use a key with full permissions. |
          *     | `test_mode_only` | 403 | A live key called a test helper. | Call test helpers with a `sbm_test_` key. |
@@ -2571,7 +2587,7 @@ export interface components {
                 code: components["schemas"]["ErrorCode"];
                 /** @description A sentence that says what happened and what to do. Show it to people; never parse it. */
                 message: string;
-                /** @description The parameter at fault, when there is one. Absent otherwise. */
+                /** @description The parameter at fault, or the one to send, when there is one. Absent otherwise. */
                 param?: string;
                 /** @description Every field that needs fixing, on `validation_failed`, `not_ready` and `invalid_directories`. Absent otherwise. */
                 errors?: components["schemas"]["FieldError"][];
@@ -2695,6 +2711,33 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description `launch_type` is not `starter`, `growth` or `scale`. */
+        LaunchTypeInvalid: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "validation_failed",
+                 *         "message": "1 field needs fixing.",
+                 *         "errors": [
+                 *           {
+                 *             "param": "launch_type",
+                 *             "code": "invalid_enum",
+                 *             "message": "Use one of starter, growth, scale."
+                 *           }
+                 *         ],
+                 *         "doc_url": "https://submitator.com/docs/errors#validation_failed",
+                 *         "request_id": "c2944440-5327-478e-9b43-64385dc16353"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description A request with the same `Idempotency-Key` is still running. Retry in 1 second with the same key. */
         IdempotencyKeyInUse: {
             headers: {
@@ -2811,6 +2854,11 @@ export interface components {
          * @example 50
          */
         Limit: number;
+        /**
+         * @description The type of launch to preview: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out to preview the type a launch without `launch_type` spends: the largest you have bought, or `scale` before your first purchase. It changes nothing for a launched project.
+         * @example starter
+         */
+        LaunchType: "starter" | "growth" | "scale";
         /**
          * @description A unique string, such as a UUID, that makes a retry safe. A success is kept for 24 hours: a repeat with the same key and body returns it again with `Idempotent-Replayed: true`, and the same key with another body returns 422 `idempotency_key_reused`. A repeat while the first request runs returns 409 `idempotency_key_in_use`. An error changes nothing, so a repeat after one runs again.
          * @example 4f9d2c1e-ledgerly-create
@@ -2938,28 +2986,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "object": "account",
-                     *       "livemode": false,
-                     *       "name": "Northlight Studio",
-                     *       "state": "active",
-                     *       "launches": {
-                     *         "available": 97,
-                     *         "used": 3,
-                     *         "total": 100
-                     *       },
-                     *       "capacity": {
-                     *         "in_flight": 25,
-                     *         "limit": 200
-                     *       },
-                     *       "rate_limit": {
-                     *         "limit": 3600,
-                     *         "remaining": 3488,
-                     *         "resets_at": "2026-10-08T16:00:00Z"
-                     *       }
-                     *     }
-                     */
                     "application/json": components["schemas"]["Account"];
                 };
             };
@@ -4449,7 +4475,13 @@ export interface operations {
     };
     getProjectReadiness: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The type of launch to preview: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out to preview the type a launch without `launch_type` spends: the largest you have bought, or `scale` before your first purchase. It changes nothing for a launched project.
+                 * @example starter
+                 */
+                launch_type?: components["parameters"]["LaunchType"];
+            };
             header?: never;
             path: {
                 /**
@@ -4511,6 +4543,7 @@ export interface operations {
                      *       },
                      *       "cost": {
                      *         "launches": 1,
+                     *         "launch_type": "scale",
                      *         "available": 100
                      *       }
                      *     }
@@ -4521,6 +4554,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["LaunchTypeInvalid"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -4675,22 +4709,12 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description You have 0 launches. Nothing was spent. */
+            /** @description You have 0 launches of the type this launch spends. Nothing was spent. When launches of another type are left, `param` is `launch_type` and the message says which `launch_type` to send to spend one of those. */
             402: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "error": {
-                     *         "code": "no_launches_left",
-                     *         "message": "You have 0 launches left. Buy launches in the console, then send the same request again. Nothing was spent.",
-                     *         "doc_url": "https://submitator.com/docs/errors#no_launches_left",
-                     *         "request_id": "ac0674be-49c9-4a3c-b3d3-2fed60eb529b"
-                     *       }
-                     *     }
-                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
@@ -6704,7 +6728,13 @@ export interface operations {
     };
     listProjectDirectories: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The type of launch to preview: `starter` covers 50 directories, `growth` 100 and `scale` 200. Leave it out to preview the type a launch without `launch_type` spends: the largest you have bought, or `scale` before your first purchase. It changes nothing for a launched project.
+                 * @example starter
+                 */
+                launch_type?: components["parameters"]["LaunchType"];
+            };
             header?: never;
             path: {
                 /**
@@ -6820,6 +6850,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["LaunchTypeInvalid"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -6974,7 +7005,24 @@ export interface operations {
                      *       "launches": {
                      *         "available": 0,
                      *         "used": 3,
-                     *         "total": 3
+                     *         "total": 3,
+                     *         "by_type": [
+                     *           {
+                     *             "launch_type": "scale",
+                     *             "directories": 200,
+                     *             "available": 0
+                     *           },
+                     *           {
+                     *             "launch_type": "growth",
+                     *             "directories": 100,
+                     *             "available": 0
+                     *           },
+                     *           {
+                     *             "launch_type": "starter",
+                     *             "directories": 50,
+                     *             "available": 0
+                     *           }
+                     *         ]
                      *       },
                      *       "capacity": {
                      *         "in_flight": 25,

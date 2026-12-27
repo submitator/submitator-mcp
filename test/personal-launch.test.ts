@@ -493,9 +493,11 @@ describe('add_directories', () => {
     const FORMS = 'directories: send "auto", {best: 1 to 200} or {include: [1 to 200 directory ids]}';
     for (const [name, args, why] of [
       ['preview_launch', { directories: 'auto', excluded_directories: [BEST[0]] }, 'Unrecognized key: "excluded_directories"'],
+      ['preview_launch', { directories: 'auto', launch_type: 'starter' }, 'Unrecognized key: "launch_type"'],
       ['preview_launch', { directories: { exclude: [BEST[0]] } }, FORMS],
       ['preview_launch', {}, FORMS],
       ['add_directories', { directories: { best: 2 }, excluded_directories: [BEST[0]], ...agreement }, 'Unrecognized key: "excluded_directories"'],
+      ['add_directories', { directories: { best: 2 }, launch_type: 'starter', ...agreement }, 'Unrecognized key: "launch_type"'],
       ['add_directories', { directories: { best: 2, exclude: [BEST[0]] }, ...agreement }, 'Unrecognized key: "exclude"'],
       ['add_directories', { directories: { include: BEST.slice(0, 2), exclude: [BEST[0]] }, ...agreement }, 'Unrecognized key: "exclude"'],
       ['add_directories', { directories: { best: 2 }, confirm_selected: agreed.would_submit }, 'preview_code'],

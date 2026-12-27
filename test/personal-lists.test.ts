@@ -46,6 +46,14 @@ describe('project_directories', () => {
     expect(names(await call('project_directories', { states: ['open', 'listed'], min_dr: 57 }))).toEqual(['Lichen List', 'Amber Atlas', 'Coral Corner', 'Moss Weekly']);
   });
 
+  it('ignores launch_type, which only an agency has', async () => {
+    const backend = personalBackend();
+    const call = await person(backend);
+    const plain = await call('project_directories');
+    expect(await call('project_directories', { launch_type: 'starter' })).toEqual(plain);
+    expect(backend.calls.filter((request) => new URL(request.url).search !== '')).toEqual([]);
+  });
+
   it('keeps what a choice needs of each row', async () => {
     const call = await person(personalBackend());
     const rows = (await call('project_directories')).directories;

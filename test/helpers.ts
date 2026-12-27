@@ -29,13 +29,14 @@ export function operation(operationId: string) {
   return found;
 }
 
-// The example response of an operation, deep-copied so tests can change it.
-export function example(operationId: string, status?: string): any {
+// The example response of an operation, deep-copied so tests can change it: the
+// named one, else the first.
+export function example(operationId: string, status?: string, name?: string): any {
   const { op } = operation(operationId);
   const code = status ?? Object.keys(op.responses).find((key) => key.startsWith('2'));
   const media = op.responses[code as string]?.content?.['application/json'];
-  const value = media?.example ?? Object.values<any>(media?.examples ?? {})[0]?.value;
-  if (value === undefined) throw new Error(`no example for ${operationId} ${code}`);
+  const value = name ? media?.examples?.[name]?.value : (media?.example ?? Object.values<any>(media?.examples ?? {})[0]?.value);
+  if (value === undefined) throw new Error(`no example for ${operationId} ${code} ${name ?? ''}`);
   return structuredClone(value);
 }
 

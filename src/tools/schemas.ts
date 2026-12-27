@@ -17,10 +17,20 @@ export const cursor = z.string().max(500).describe('next_cursor from the previou
 export const limit = (max: number, fallback: number) =>
   z.number().int().min(1).max(max).optional().describe(`Rows to return, ${fallback} by default, ${max} at most`);
 
+// How many directories the largest launch covers, which is also the most ids the API takes in an include.
+export const LARGEST_LAUNCH = 200;
+
+export const launchType = z
+  .enum(['starter', 'growth', 'scale'])
+  .optional()
+  .describe(
+    'How many directories the launch covers: starter 50, growth 100, scale 200. The size is final. Left out, it is the largest type the agency has bought, even with none of it left',
+  );
+
 export const directorySelection = z
   .union([
     z.literal('auto'),
-    z.object({ include: z.array(directoryId).min(1).max(200) }),
+    z.object({ include: z.array(directoryId).min(1).max(LARGEST_LAUNCH) }),
     z.object({ exclude: z.array(directoryId).min(1) }),
   ])
   .describe('"auto" (best matches, highest DR first), {include: [ids]} exactly these, or {exclude: [ids]} auto without these');

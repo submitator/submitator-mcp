@@ -134,12 +134,23 @@ async function message(response: Response): Promise<any> {
 // launch_project's description on each transport says which.
 describe('the question before a live launch', () => {
   const PROJECT = 'prj_4QzX1m9Lr2Vb7Nc8Tk3HwP';
-  const readiness = { ...example('getProjectReadiness'), ready: true, missing: [], cost: { launches: 1, available: 3 } };
+  const readiness = { ...example('getProjectReadiness'), ready: true, missing: [] };
+  const SIZES: Record<string, number> = { scale: 200, growth: 100, starter: 50 };
 
-  async function launch(transport: 'stdio' | 'http', options: { modern?: boolean } = {}) {
+  // `left`: the types the agency has 3 launches left of, largest first, and
+  // `later`: the same once the first question is answered. The call names no
+  // type, so each check is about the largest of them.
+  async function launch(transport: 'stdio' | 'http', options: { modern?: boolean; left?: string[]; later?: string[] } = {}) {
+    let left = options.left ?? ['scale'];
+    const check = () => {
+      const launch_type = left[0]!;
+      return { ...readiness, directories: { ...readiness.directories, limit: SIZES[launch_type] }, cost: { launches: 1, launch_type, available: 3 } };
+    };
+    const by_type = () => Object.entries(SIZES).map(([launch_type, directories]) => ({ launch_type, directories, available: left.includes(launch_type) ? 3 : 0 }));
     const api = fakeFetch([
+      { method: 'GET', path: /\/account$/, respond: () => json({ ...example('getAccount', '200', 'two_launch_types'), launches: { by_type: by_type() } }) },
       { method: 'GET', path: /\/projects\/prj_[^/]+$/, respond: () => json({ ...example('getProject'), id: PROJECT }) },
-      { method: 'GET', path: /\/readiness$/, respond: () => json(readiness) },
+      { method: 'GET', path: /\/readiness$/, respond: () => json(check()) },
       { method: 'POST', path: /\/launch$/, respond: () => json(example('launchProject'), 202) },
     ]);
     const client = new Client(
@@ -149,6 +160,7 @@ describe('the question before a live launch', () => {
     const asked: string[] = [];
     client.setRequestHandler('elicitation/create', async (request) => {
       asked.push(request.params.message);
+      left = options.later ?? left;
       return { action: 'accept', content: { confirm: true } };
     });
     if (transport === 'stdio') {
@@ -172,7 +184,8 @@ describe('the question before a live launch', () => {
     });
     const version = client.getNegotiatedProtocolVersion();
     await client.close();
-    return { result, asked, version, description, launches: api.calls.filter((call) => call.method === 'POST').length };
+    const posts = api.calls.filter((call) => call.method === 'POST');
+    return { result, asked, version, description, launches: posts.length, sent: await posts[0]?.json() };
   }
 
   it('over HTTP, asks a 2026-07-28 client once, then launches', async () => {
@@ -181,7 +194,37 @@ describe('the question before a live launch', () => {
     expect(run.asked).toHaveLength(1);
     expect(run.asked[0]).toMatch(/spends one of your 3 launches/);
     expect(run.launches).toBe(1);
+    expect(run.sent).toEqual({ launch_type: 'scale' });
     expect(run.description).toContain('a client on MCP protocol 2026-07-28 that supports elicitation also gets a question to confirm');
+  });
+
+  // The agency bought its first larger launches while the question was open.
+  it('over HTTP, launches nothing when the call would now spend another type than the one agreed to', async () => {
+    const run = await launch('http', { modern: true, left: ['growth'], later: ['scale', 'growth'] });
+    expect(run.asked).toHaveLength(1);
+    expect(run.asked[0]).toContain('100 directories (growth)');
+    expect(run.result.isError).toBe(true);
+    expect(JSON.stringify(run.result.content)).toContain('launch_type is missing');
+    expect(run.launches).toBe(0);
+  });
+
+  // Somebody also spent the last of the type agreed to: the other one is all there is.
+  it('over HTTP, asks again when only launches of another type than the one agreed to are left', async () => {
+    const run = await launch('http', { modern: true, left: ['growth'], later: ['scale'] });
+    expect(run.asked).toHaveLength(2);
+    expect(run.asked[0]).toContain('100 directories (growth)');
+    expect(run.asked[1]).toContain('200 directories (scale)');
+    expect(run.launches).toBe(1);
+    expect(run.sent).toEqual({ launch_type: 'scale' });
+  });
+
+  // One request to the end: what was bought meanwhile does not change it.
+  it('on stdio, launches the type it asked about, whatever was bought while the question was open', async () => {
+    const run = await launch('stdio', { left: ['growth'], later: ['scale', 'growth'] });
+    expect(run.asked).toHaveLength(1);
+    expect(run.asked[0]).toContain('100 directories (growth)');
+    expect(run.launches).toBe(1);
+    expect(run.sent).toEqual({ launch_type: 'growth' });
   });
 
   it('over HTTP, never asks a 2025 client, since no session keeps what it declared, and says so', async () => {

@@ -88,6 +88,7 @@ describe('public texts', () => {
       const tool = TOOLS.find((item) => item.name === name);
       for (const transport of ['stdio', 'http'] as const) {
         expect(tool && descriptionOf(tool, transport), name).toContain('Refuses unless confirm_selected equals the directory count preview_launch returns');
+        if (name === 'launch_project') expect(tool && descriptionOf(tool, transport)).toContain('a live launch without launch_type is refused too');
       }
     }
     expect(INSTRUCTIONS).toContain('spends one of the agency\'s paid launches');
@@ -99,7 +100,7 @@ describe('public texts', () => {
   // Somebody who signs in with their own account never bought launches, has no
   // clients and never saw the agency console.
   it('personal texts, input schemas included, have no word of the agency product', () => {
-    const AGENCY = /\bagenc(?:y|ies)\b|\bclient's\b|\b(?:your|the) clients?\b|\bconsole\b|\blaunch(?:es|ed)?\b|\bwhite[- ]label|\bAPI key\b|\bsbm_|\btest mode\b/i;
+    const AGENCY = /\bagenc(?:y|ies)\b|\bclient's\b|\b(?:your|the) clients?\b|\bconsole\b|\blaunch(?:es|ed|_type)?\b|\bwhite[- ]label|\bAPI key\b|\bsbm_|\btest mode\b/i;
     const texts = [
       ...PERSONAL_INSTRUCTIONS.split('\n'),
       ...PERSONAL_TOOLS.map((tool) => JSON.stringify([tool.title, tool.description, z.toJSONSchema(tool.input)])),

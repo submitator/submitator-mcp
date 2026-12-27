@@ -24,7 +24,7 @@ export function registerPrompts(server: McpServer): void {
               `2. Create the project${contact_email ? ` with contact_email ${contact_email}` : ''}; then read it back with get_project.`,
               '3. Fill what preview_launch lists as missing. Use image_candidates for the logo and screenshots when they fit; ask me when unsure.',
               '4. Show me the preview: how many directories, top and median DR, what would unlock more, the contact email and the cost.',
-              '5. Launch only after I say yes, with the same arguments and confirm_selected from the preview. Then tell me how to follow the progress.',
+              '5. Launch only after I say yes, with the same arguments and the launch_type and confirm_selected from the preview. Then tell me how to follow the progress.',
             ].join('\n'),
           },
         },

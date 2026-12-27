@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { descriptionOf, EXCLUDED, TOOLS } from '../src/tools/index.js';
 import type { ToolSpec, Transport } from '../src/tools/types.js';
-import { contract, operation, operations } from './helpers.js';
+import { contract, example, operation, operations } from './helpers.js';
 
 // Inputs that exist only in the tool: guards, paging over a list the API
 // returns whole, and renamed filters.
@@ -116,6 +116,15 @@ describe('limits', () => {
     const schema = inputSchema(TOOLS.find((tool) => tool.name === 'launch_project')!, 'stdio');
     const ours = schema.properties.directories.anyOf.find((part: any) => part.properties?.include).properties.include;
     expect(ours.maxItems).toBe(include.maxItems);
+  });
+
+  // The number behind a name has changed before, and this one text is not read from the API.
+  it("the sizes in the launch_type description equal the contract's", () => {
+    const { launches } = example('getAccount', '200', 'two_launch_types');
+    for (const name of ['preview_launch', 'launch_project', 'project_directories']) {
+      const { description } = inputSchema(TOOLS.find((tool) => tool.name === name)!, 'stdio').properties.launch_type;
+      for (const row of launches.by_type) expect(description, name).toContain(`${row.launch_type} ${row.directories}`);
+    }
   });
 });
 

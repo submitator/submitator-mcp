@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { directoryView, projectDirectoryRow } from '../projections.js';
 import { failure, success } from '../result.js';
 import type { components } from '../v1.js';
-import { cursor, directoryId, limit, projectId } from './schemas.js';
+import { cursor, directoryId, launchType, limit, projectId } from './schemas.js';
 import { defineTool } from './types.js';
 
 type S = components['schemas'];
@@ -65,12 +65,17 @@ export const projectDirectories = defineTool({
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   input: z.object({
     project_id: projectId,
+    launch_type: launchType,
     states: z.array(z.enum(STATES)).min(1).optional().describe('Which states to list; suggested, open and locked by default'),
     offset: z.number().int().min(0).optional().describe('Rows to skip, for the next page'),
     limit: limit(100, 50),
   }),
   async run(args, { api }) {
-    const result = await api.request<S['ProjectDirectories']>({ method: 'GET', path: `/projects/${args.project_id}/directories` });
+    const result = await api.request<S['ProjectDirectories']>({
+      method: 'GET',
+      path: `/projects/${args.project_id}/directories`,
+      query: { launch_type: args.launch_type },
+    });
     if (!result.ok) return failure(result.error);
     const wanted = new Set<string>(args.states ?? ['suggested', 'open', 'locked']);
     const counts: Record<string, number> = {};

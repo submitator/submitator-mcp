@@ -49,9 +49,9 @@ copy.
 ## Agencies
 
 On Submitator's white label plan your assistant creates a client project from a URL, shows which
-directories it would reach, launches it on up to 200 of them once you agree, and follows the listings as they
-go live. The badge, the report and the client page carry your agency's brand. The server calls the
-[Submitator API](https://submitator.com/docs) with your agency key and does nothing the API does not.
+directories it would reach, launches it on up to 50, 100 or 200 of them once you agree, and follows the
+listings as they go live. The badge, the report and the client page carry your agency's brand. The server
+calls the [Submitator API](https://submitator.com/docs) with your agency key and does nothing the API does not.
 
 ### What you need
 
@@ -61,6 +61,11 @@ go live. The badge, the report and the client page carry your agency's brand. Th
   - A `sbm_test_` key is free from the day you create the agency. It runs in test mode: projects and
     listings are test data, nothing is submitted, and its test launches are not bought ones.
   - A `sbm_live_` key comes with your first purchase. Each `launch_project` spends one launch.
+
+A launch covers 50, 100 or 200 directories: `launch_type` (`starter`, `growth` or `scale`) says which, and
+without it a launch is of the largest size you have bought. While you have launches of more than one size
+left, `launch_project` refuses a live launch that does not name one. The size is final: a project launched
+on 50 directories cannot be raised to 200 later.
 
 ### Install
 
@@ -218,7 +223,7 @@ so `save_report_file` and local image paths work only with the `npx` package.
 
 | Tool | What it does |
 |---|---|
-| `whoami` | The agency and mode behind the key, its permissions, launches left and the hourly budget |
+| `whoami` | The agency and mode behind the key, its permissions, launches left of each type and the hourly budget |
 | `list_projects`, `get_project` | Find client projects; read one in full |
 | `create_project`, `update_project`, `delete_draft` | Create a project from a URL, change its fields, delete a draft |
 | `set_logo`, `add_screenshot`, `remove_image` | Images from a public URL, or a local file with the `npx` package |
@@ -238,12 +243,12 @@ your client that does not name Submitator.
 ### Keys and safety
 
 - Keep your client's approval prompt on for `launch_project`, `add_directories` and `update_project`
-  instead of allowing them always: a launch spends money. These three, like every tool that overwrites
-  or deletes data or submits to directories, carry `destructiveHint: true`, so clients that read the
-  hint ask before each call. Tools that only add or check, such as `create_project`, `add_screenshot`
-  and `verify_badge`, carry `false`. With a live key, clients that support questions to their user
-  (MCP elicitation) also ask you before a launch or an add, and the answer never passes through the
-  model. The remote server keeps no session, so there this question reaches only clients on MCP
+  instead of allowing them always: a launch spends one of the launches you bought. These three, like
+  every tool that overwrites or deletes data or submits to directories, carry `destructiveHint: true`, so
+  clients that read the hint ask before each call. Tools that only add or check, such as `create_project`,
+  `add_screenshot` and `verify_badge`, carry `false`. With a live key, clients that support questions to
+  their user (MCP elicitation) also ask you before a launch or an add, and the answer never passes through
+  the model. The remote server keeps no session, so there this question reaches only clients on MCP
   protocol 2026-07-28.
 - The `npx` package reads the key from its environment and sends it only to `https://api.submitator.com`.
 - Local images are read only from `SUBMITATOR_FILES_DIR` (or the folder the client starts the server in),

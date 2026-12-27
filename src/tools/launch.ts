@@ -6,7 +6,7 @@ import { pick, projectRow, readinessView } from '../projections.js';
 import { failure, refusal, success } from '../result.js';
 import type { components } from '../v1.js';
 import { declined } from './consent.js';
-import { directoryId, directorySelection, projectId } from './schemas.js';
+import { directoryId, directorySelection, LARGEST_LAUNCH, launchType, projectId } from './schemas.js';
 import { defineTool, type ToolResult, type Transport } from './types.js';
 
 type S = components['schemas'];
@@ -17,6 +17,7 @@ const ALLOWANCE = ['total', 'used', 'reserved', 'available'] as const;
 
 interface Request {
   project_id: string;
+  launch_type?: string | undefined;
   directories?: Selection | undefined;
   excluded_directories?: string[] | undefined;
   auto_replace?: boolean | undefined;
@@ -38,14 +39,18 @@ const includes = (selection: Selection | undefined): selection is { include: str
 const excludes = (selection: Selection | undefined): selection is { exclude: string[] } =>
   typeof selection === 'object' && selection !== null && 'exclude' in selection;
 
+const directories = (count: number) => (count === 1 ? 'directory' : 'directories');
+
 // What a launch (or, on a launched project, an add) of this request would
 // take, counted the way the API picks: the auto pick is the readiness count;
-// any other form is worked out from the project's directory choices.
+// any other form is worked out from the project's directory choices. The
+// readiness also says which launch type it is about: the one the request
+// names, else the API's choice.
 async function plan(api: ApiClient, request: Request, mode: KeyMode): Promise<{ ok: true; plan: Plan } | { ok: false; result: ToolResult }> {
   const id = request.project_id;
   const [project, readiness] = await Promise.all([
     api.request<S['Project']>({ method: 'GET', path: `/projects/${id}` }),
-    api.request<S['Readiness']>({ method: 'GET', path: `/projects/${id}/readiness` }),
+    api.request<S['Readiness']>({ method: 'GET', path: `/projects/${id}/readiness`, query: { launch_type: request.launch_type } }),
   ]);
   if (!project.ok) return { ok: false, result: failure(project.error) };
   if (!readiness.ok) return { ok: false, result: failure(readiness.error) };
@@ -58,7 +63,11 @@ async function plan(api: ApiClient, request: Request, mode: KeyMode): Promise<{ 
   if (include && request.auto_replace !== true) {
     count = include.length;
   } else if (!plain || (include && request.auto_replace === true)) {
-    const choices = await api.request<S['ProjectDirectories']>({ method: 'GET', path: `/projects/${id}/directories` });
+    const choices = await api.request<S['ProjectDirectories']>({
+      method: 'GET',
+      path: `/projects/${id}/directories`,
+      query: { launch_type: r.cost.launch_type },
+    });
     if (!choices.ok) return { ok: false, result: failure(choices.error) };
     const replaced = request.excluded_directories !== undefined;
     const never = new Set(
@@ -80,25 +89,62 @@ async function plan(api: ApiClient, request: Request, mode: KeyMode): Promise<{ 
     }
   }
 
-  const blocked = blockedBecause(kind, r, count, mode);
   const result: Plan = { kind, project: project.data, readiness: r, count };
+  const blocked = await blockedBecause(result, include?.length ?? 0, api, mode);
   if (blocked) result.blocked = blocked;
   return { ok: true, plan: result };
 }
 
-function blockedBecause(kind: Kind, r: S['Readiness'], count: number, mode: KeyMode): string | undefined {
+async function blockedBecause({ kind, readiness: r, count }: Plan, named: number, api: ApiClient, mode: KeyMode): Promise<string | undefined> {
+  const { limit } = r.directories;
   if (kind === 'launch') {
     if (r.missing.length > 0) return `Fill these first: ${r.missing.join(', ')} (update_project, set_logo, add_screenshot).`;
-    if (r.cost.available === 0) {
-      return mode === 'test'
-        ? 'No test launches left: set_test_launches sets more.'
-        : `No launches left. Launches are bought in the agency console: ${CONSOLE_URL}/billing`;
-    }
-  } else if (r.directories.limit === 0) {
+    if (r.cost.available === 0) return mode === 'test' ? 'No test launches left: set_test_launches sets more.' : noneLeft(r, api);
+  } else if (limit === 0) {
     return 'The project is launched and its free allowance is used up.';
+  }
+  if (named > limit) {
+    return `This list has ${named} directories, more than ${kind === 'launch' ? `a launch${ofSize(r)} covers` : `the free allowance of ${limit}`}.`;
   }
   if (count === 0) return 'No directory fits this request. unlocks and not_matching in the preview say what would change that.';
   return undefined;
+}
+
+// The other launch types with launches left. Only for a live key: in test mode
+// every row of by_type shows the one shared balance.
+async function otherTypesLeft(r: S['Readiness'], api: ApiClient) {
+  const account = await api.request<S['Account']>({ method: 'GET', path: '/account' });
+  if (!account.ok) return account;
+  const rows = account.data.launches.by_type ?? [];
+  return { ok: true as const, data: rows.filter((row) => row.available > 0 && row.launch_type !== r.cost.launch_type) };
+}
+
+// A launch never spends another type instead, so what is left of the others
+// is said here, and the user chooses.
+async function noneLeft(r: S['Readiness'], api: ApiClient): Promise<string> {
+  const bought = `Launches are bought in the agency console: ${CONSOLE_URL}/billing`;
+  if (!r.cost.launch_type) return `No launches left. ${bought}`;
+  const none = `No launches of ${r.directories.limit} directories left.`;
+  const answer = await otherTypesLeft(r, api);
+  if (!answer.ok) return `${none} whoami shows what is left of the other types.`;
+  const others = answer.data;
+  if (others.length === 0) return `${none} ${bought}`;
+  const left = others.map((row) => `${row.available} launch${row.available === 1 ? '' : 'es'} of ${row.directories} directories`).join(' and ');
+  const are = others.length === 1 && others[0]?.available === 1 ? 'is' : 'are';
+  return `${none} ${left} ${are} left: call preview_launch again with launch_type ${others.map((row) => row.launch_type).join(' or ')}.`;
+}
+
+// The size is for people, the name is what launch_type takes. An API that does
+// not know types yet returns none, and the texts then name none.
+function ofSize(r: S['Readiness']): string {
+  return r.cost.launch_type ? ` of ${r.directories.limit} directories (${r.cost.launch_type})` : '';
+}
+
+// What the user gives up with a launch below the largest.
+function finalSize(r: S['Readiness']): string | undefined {
+  const { limit } = r.directories;
+  if (!r.cost.launch_type || limit >= LARGEST_LAUNCH) return undefined;
+  return `a project launched on ${limit} directories cannot be raised to ${LARGEST_LAUNCH} later`;
 }
 
 function projectBasics(project: S['Project']) {
@@ -114,6 +160,7 @@ function projectBasics(project: S['Project']) {
 
 const requestFields = {
   project_id: projectId,
+  launch_type: launchType,
   directories: directorySelection.optional(),
   excluded_directories: z
     .array(directoryId)
@@ -130,32 +177,47 @@ export const previewLaunch = defineTool({
   title: 'Preview a launch',
   description:
     'Free dry run of launch_project (or of add_directories on a launched project) with the same arguments: how many directories it would submit to, what is missing, what would unlock more and what it costs, plus the top and median DR of the auto pick. Its would_submit count is the confirm_selected that launch_project or add_directories requires for the same arguments.',
-  operations: ['getProjectReadiness', 'getProject', 'listProjectDirectories'],
+  operations: ['getProjectReadiness', 'getProject', 'listProjectDirectories', 'getAccount'],
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   input: z.object(requestFields),
   async run(args, { api, mode }) {
     const outcome = await plan(api, args, mode);
     if (!outcome.ok) return outcome.result;
     const { kind, project, readiness, count, blocked } = outcome.plan;
-    const tool = kind === 'launch' ? 'launch_project' : 'add_directories';
     return success({
       project: projectBasics(project),
       readiness: readinessView(readiness),
       allowance: pick(project.allowance, ALLOWANCE),
-      for: tool,
+      for: kind === 'launch' ? 'launch_project' : 'add_directories',
       would_submit: blocked ? undefined : count,
       blocked,
-      next: blocked
-        ? undefined
-        : `Show the user: ${count} directories for ${project.name} (${project.url}), mail to ${project.contact_email ?? 'no contact email yet'}${
-            kind === 'launch' ? `, one launch of ${readiness.cost.available} left` : ', no launch spent'
-          }. If they agree, call ${tool} with the same arguments and confirm_selected: ${count}.`,
+      next: blocked ? undefined : nextStep(outcome.plan, mode),
     });
   },
 });
 
+// Names the type even when the request did not: the launch is then of the type the user saw here.
+function nextStep({ kind, project, readiness, count }: Plan, mode: KeyMode): string {
+  const shown = `Show the user: ${count} ${directories(count)} for ${project.name} (${project.url}), mail to ${project.contact_email ?? 'no contact email yet'}`;
+  if (kind === 'add') {
+    return `${shown}, no launch spent. If they agree, call add_directories with the same arguments and confirm_selected: ${count}.`;
+  }
+  const { launch_type, available } = readiness.cost;
+  const test = mode === 'test' ? ' test' : '';
+  const left = available === 1 ? `the last${test} launch` : `one of the ${available} remaining${test} launches`;
+  // Test launches are one balance for every type: there the size is of this
+  // launch, never of what is left.
+  const spent = mode === 'test' && launch_type ? `${left}, as a launch${ofSize(readiness)}` : `${left}${ofSize(readiness)}`;
+  const final = finalSize(readiness);
+  return `${shown}, ${spent}${final ? `, and that ${final}` : ''}. If they agree, call launch_project with the same arguments${
+    launch_type ? `, launch_type: ${launch_type}` : ''
+  } and confirm_selected: ${count}.`;
+}
+
 const MISMATCH =
   'Not done: confirm_selected does not match what this request would submit now. Call preview_launch with the same arguments, show the user the numbers, and call again with the count they agreed to.';
+const UNNAMED_TYPE =
+  'Not launched: launch_type is missing, and launches of more than one type are left. Call again with the launch_type of the preview the user agreed to.';
 
 // Who gets the question of consent.ts. On stdio the connection keeps what the
 // client declared at initialize. The remote server builds a new server for
@@ -171,8 +233,8 @@ export const launchProject = defineTool({
   name: 'launch_project',
   title: 'Launch a project',
   description: (transport) =>
-    `Starts submissions and spends one of the agency's paid launches; with a sbm_test_ key it spends a test launch and submits nothing. Refuses unless confirm_selected equals the directory count preview_launch returns for the same arguments. ${liveQuestion(transport)}`,
-  operations: ['launchProject', 'getProjectReadiness', 'getProject', 'listProjectDirectories'],
+    `Starts submissions and spends one of the agency's paid launches; with a sbm_test_ key it spends a test launch and submits nothing. Refuses unless confirm_selected equals the directory count preview_launch returns for the same arguments. While launches of more than one type are left, a live launch without launch_type is refused too. ${liveQuestion(transport)}`,
+  operations: ['launchProject', 'getProjectReadiness', 'getProject', 'listProjectDirectories', 'getAccount'],
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     ...requestFields,
@@ -184,15 +246,28 @@ export const launchProject = defineTool({
     const { kind, project, readiness, count, blocked } = outcome.plan;
     if (kind === 'add') return refusal('This project is already launched. add_directories reaches more directories within its allowance.');
     if (blocked) return refusal(`Not launched. ${blocked}`);
+
+    const { launch_type, available } = readiness.cost;
+    const { limit } = readiness.directories;
+    // Without a type this is about the API's default, which a purchase after
+    // the preview can change, and the same count may fit both types.
+    if (mode === 'live' && launch_type && !args.launch_type) {
+      const others = await otherTypesLeft(readiness, api);
+      if (!others.ok) return failure(others.error);
+      if (others.data.length > 0) return refusal(UNNAMED_TYPE);
+    }
     if (args.confirm_selected !== count) return refusal(MISMATCH);
 
     if (mode === 'live') {
       const growing = args.auto_replace === true || (args.auto_replace === undefined && !includes(args.directories) && project.auto_replace);
+      const final = finalSize(readiness);
       const consent = await confirm(
-        `launch_${project.id}_${count}`,
-        `Launch ${project.name} (${project.url}) on ${count} directories? This spends one of your ${readiness.cost.available} launches, and the directories write to ${project.contact_email}.${
-          growing ? ` Auto-replace is on: within a day the free allowance fills up to ${readiness.directories.limit}.` : ''
-        }`,
+        launch_type ? `launch_${project.id}_${launch_type}_${limit}_${count}` : `launch_${project.id}_${count}`,
+        `Launch ${project.name} (${project.url}) on ${count} ${directories(count)}? This spends ${
+          available === 1 ? 'your last launch' : `one of your ${available} launches`
+        }${ofSize(readiness)}, and the directories write to ${project.contact_email}.${
+          final ? ` The size is final: ${final}.` : ''
+        }${growing ? ` Auto-replace is on: within a day the free allowance fills up to ${limit}.` : ''}`,
       );
       if (consent.kind === 'ask') return consent.result;
       if (consent.kind === 'declined') return declined();
@@ -201,7 +276,9 @@ export const launchProject = defineTool({
     const result = await api.request<S['Project']>({
       method: 'POST',
       path: `/projects/${args.project_id}/launch`,
-      json: body(args),
+      // The type this check returned, so nothing bought meanwhile changes it.
+      // An API that returned none gets only what the user named.
+      json: { ...body(args), launch_type: launch_type ?? args.launch_type },
       idempotent: true,
     });
     if (!result.ok) return failure(result.error);
@@ -209,7 +286,9 @@ export const launchProject = defineTool({
       project: projectRow(result.data),
       allowance: pick(result.data.allowance, ALLOWANCE),
       spent:
-        mode === 'live' ? 'one launch' : 'one test launch: test listings settle within about 15 minutes, and nothing is submitted',
+        mode === 'live'
+          ? `one launch${ofSize(readiness)}`
+          : `one test launch${ofSize(readiness)}: test listings settle within about 15 minutes, and nothing is submitted`,
       next: 'Track it with get_project (progress counts) and list_listings; list_events with since shows what changed.',
     });
   },
@@ -219,8 +298,8 @@ export const addDirectories = defineTool({
   name: 'add_directories',
   title: 'Add directories to a launched project',
   description: (transport) =>
-    `Submits a launched project to more directories from its free allowance (no launch is spent). Refuses unless confirm_selected equals the directory count preview_launch returns for the same arguments. ${liveQuestion(transport)} An include longer than the free allowance answers allowance_exhausted; a directory already listed answers invalid_directories.`,
-  operations: ['addProjectListings', 'getProjectReadiness', 'getProject', 'listProjectDirectories'],
+    `Submits a launched project to more directories from its free allowance (no launch is spent). Refuses unless confirm_selected equals the directory count preview_launch returns for the same arguments. ${liveQuestion(transport)} An include longer than the free allowance is refused; a directory already listed answers invalid_directories.`,
+  operations: ['addProjectListings', 'getProjectReadiness', 'getProject', 'listProjectDirectories', 'getAccount'],
   // It submits to third-party directories, and the API has no call that withdraws a submission.
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   input: z.object({
@@ -240,7 +319,7 @@ export const addDirectories = defineTool({
     if (mode === 'live') {
       const consent = await confirm(
         `add_${project.id}_${count}`,
-        `Submit ${project.name} (${project.url}) to ${count} more directories from its free allowance? No launch is spent.`,
+        `Submit ${project.name} (${project.url}) to ${count} more ${directories(count)} from its free allowance? No launch is spent.`,
       );
       if (consent.kind === 'ask') return consent.result;
       if (consent.kind === 'declined') return declined();
