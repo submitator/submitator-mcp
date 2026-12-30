@@ -1,6 +1,6 @@
 {
   "name": "submitator-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Submit your own or your clients' products to web directories from Claude, ChatGPT or VS Code.",
   "license": "MIT",
   "type": "module",

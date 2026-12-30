@@ -157,7 +157,7 @@ function chargeAfter(r: S['Readiness']): string | undefined {
     currency: 'USD',
     minimumFractionDigits: recharge.amount_cents % 100 === 0 ? 0 : 2,
   });
-  return `charges the agency's saved card ${amount} for ${recharge.launches} more launches`;
+  return `charges the agency's saved card ${amount} for ${recharge.launches} more ${recharge.launches === 1 ? 'launch' : 'launches'}`;
 }
 
 function projectBasics(project: S['Project']) {

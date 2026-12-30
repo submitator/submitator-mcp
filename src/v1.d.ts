@@ -1853,7 +1853,7 @@ export interface components {
                 available: number;
                 /** @description What auto-recharge charges to the saved card because of this launch: the launches it buys and their price. It buys them right after a launch that takes the last one of its type, and first for a launch that finds none left. `null` when the launch leads to no charge now, and always in test mode. */
                 recharge?: {
-                    /** @description Launches it buys, 3 or 10. */
+                    /** @description Launches it buys, 1, 3 or 10. */
                     launches: number;
                     /** @description What it charges, in US cents. */
                     amount_cents: number;

@@ -569,6 +569,9 @@ describe('preview, launch and add', () => {
 
         const odd = agency({ starter: 1 }, { recharge: { launches: 10, amount_cents: 24_950 } });
         expect(out(await tool('preview_launch').run({ project_id: PROJECT }, odd.ctx)).structuredContent.next).toContain('$249.50 for 10 more launches');
+
+        const single = agency({ starter: 1 }, { recharge: { launches: 1, amount_cents: 2_900 } });
+        expect(out(await tool('preview_launch').run({ project_id: PROJECT }, single.ctx)).structuredContent.next).toMatch(/\$29 for 1 more launch(?!es)/);
       });
     });
 
